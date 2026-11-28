@@ -10,6 +10,11 @@ Get a glance at a whole web page with an aerial view.
 
 Visit [**achrafkassioui.com/birdview**](https://www.achrafkassioui.com/birdview/).
 
+## To Do
+
+- when clicking on a point in birdview, that point must land in the center of the view after dive in, it is not the case right now. or if it is the case, it doesn't work as expected from a UX point. the dive in must be more rewarding
+- Minimap
+
 ## Known Issues
 
 - In Mobile Safari, a fixed element with `backdrop-filter` can end up out of place after Birdview is disabled with a scroll. The same fixed elements without `backdrop-filter` stay in place.

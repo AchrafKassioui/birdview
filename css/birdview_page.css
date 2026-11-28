@@ -7,6 +7,12 @@
 @import url("https://use.typekit.net/gqp2vyu.css");
 @import url('/birdview/birdview.css');
 
+/* Landscape keeps the same text size as portrait (iPhone Safari enlarges it otherwise) */
+html{
+    -webkit-text-size-adjust: 100%;
+    text-size-adjust: 100%;
+}
+
 /*************************************************************************************
 *
 * Base
