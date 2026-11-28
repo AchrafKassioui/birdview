@@ -146,7 +146,7 @@
         if(settings.adaptive_button) followBackdrop();
     }
 
-    // Adaptive button: reads the background under it
+    // Adaptive button: light or dark theme depending on the background
     var backdropWatcher = null;
     var backdropFrame = 0;
 
