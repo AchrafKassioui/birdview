@@ -101,6 +101,10 @@
         moved: false
     };
 
+    // The zoom holds its first point until that frame is drawn. Safari starts the clock before drawing it,
+    // which skips the start of the zoom on long pages. The cost is 2 frames of delay in every browser
+    var wait_first_frame = true;
+
     var supports = 'ResizeObserver' in window && 'closest' in Element.prototype;
 
     ////////////////////////////////////////////////////////////////////////
@@ -543,6 +547,7 @@
         };
         // Paused on its first point until the next frame is drawn.
         // Safari starts the clock before drawing that frame, which skips the start on long pages
+        if(!wait_first_frame) return;
         zoom.pause();
         spring.frame = requestAnimationFrame(function(){
             spring.frame = requestAnimationFrame(function(){
