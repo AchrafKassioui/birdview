@@ -151,6 +151,21 @@
     transition: background-color var(--birdview-fade, 0.3s) ease, visibility 0s linear var(--birdview-fade, 0.3s);
 }
 
+/* Over a dark page, see darkPage in birdview.js */
+#birdview_auto_generated_overlay.birdview_on_dark{
+    color: #fff;
+    background: rgba(0, 0, 0, var(--birdview-dark-darkness, 0.4));
+}
+
+#birdview_auto_generated_overlay.birdview_on_dark h1,
+#birdview_auto_generated_overlay.birdview_on_dark span{
+    color: #fff;
+}
+
+#birdview_auto_generated_overlay.birdview_on_dark button{
+    background: #fff;
+}
+
 /*
 *
 * Overlay title
@@ -330,4 +345,8 @@
     line-height: 18px;
     text-align: right;
     overflow-wrap: break-word;
+}
+
+#birdview_auto_generated_titles.birdview_on_dark .birdview_title{
+    color: #fff;
 }

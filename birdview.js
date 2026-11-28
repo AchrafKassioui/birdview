@@ -41,10 +41,11 @@
     // How it works
     //
     // The map is the <body>, scaled with a CSS transform, scrolled by the browser.
-    // The <body> has three layouts:
+    // The <body> has two layouts:
     //   page    in the flow, as the page is
-    //   flight  fixed to the window while zooming
-    //   map     absolute, so the document is as tall as the scaled page
+    //   map     absolute while zooming and on, so the document is as tall as the scaled page
+    // Never fixed: Safari would tint its toolbars with it, and keep that tint after
+    // <html> has the class birdview_on from turning on until back at full size.
     //
     ////////////////////////////////////////////////////////////////////////
 
@@ -74,7 +75,10 @@
     // When Birdview last turned on
     var turned_on_at = 0;
 
-    // The <body>'s transform: from the window's corner in flight, from the document's on the map
+    // Where the page was before turning on, and where the map started. Exiting from an unmoved map goes back there
+    var origin = { page: 0, map: 0 };
+
+    // The <body>'s transform, from its place in the page
     var spring = {
         now: { scale: 1, x: 0, y: 0 },
         speed: { scale: 0, x: 0, y: 0 },
@@ -105,21 +109,21 @@
     ////////////////////////////////////////////////////////////////////////
 
     var defaults = {
-        shortcut: 90,           // Z
-        button: true,
-        button_text: 'Zoom Out',
-        adaptive_button: true,  // light-on-dark button over dark content
-        overlay: true,
-        overlay_transition: 0.3,    // overlay fade, in seconds
-        margin: 8,              // space around the overlay, in pixels
-        stiffness: 1000,        // zoom spring. 0 turns the animation off
-        origin_X: 50,           // map position: 0 left, 50 center, 100 right
-        zoom: 0.25,             // map scale
-        titles: true,           // titles beside the map, from data-birdview-title
-        fade_fixed: true,       // fade out fixed elements while on
-        callback_start: null,
-        callback_end: null,
-        touch: true
+        shortcut: 90,             // key that toggles Birdview, 90 is Z
+        button: true,             // show the Zoom Out button
+        button_text: 'Zoom Out',  // text of the button
+        adaptive_button: true,    // light button over dark content
+        overlay: true,            // show the overlay and its controls
+        overlay_transition: 0.3,  // overlay and titles fade, in seconds
+        margin: 8,                // space around the overlay, in pixels
+        stiffness: 500,           // zoom spring: higher is faster, 0 turns the animation off
+        origin_X: 50,             // map position: 0 left, 50 center, 100 right
+        zoom: 0.25,               // map scale: lower shows more of the page
+        titles: true,             // titles beside the map, from data-birdview-title
+        fade_fixed: true,         // fade out fixed elements while on
+        callback_start: null,     // called when Birdview turns on
+        callback_end: null,       // called when the page is back at full size
+        touch: true               // pinch and tap gestures
     };
 
     ////////////////////////////////////////////////////////////////////////
@@ -199,16 +203,18 @@
     //
     ////////////////////////////////////////////////////////////////////////
 
-    function createOverlay(){
-        overlay = document.createElement('div');
-        overlay.id = 'birdview_auto_generated_overlay';
-        overlay.style.setProperty('--birdview-fade', settings.overlay_transition + 's');
-        overlay.style.setProperty('--birdview-margin', settings.margin + 'px');
-        html.appendChild(overlay);
-    }
-
+    // Only in the page while on. Safari tints its toolbars with fixed elements at the window's edges
     function showOverlay(){
-        if(!overlay) return;
+        if(!settings.overlay) return;
+        if(!overlay){
+            overlay = document.createElement('div');
+            overlay.id = 'birdview_auto_generated_overlay';
+            overlay.style.setProperty('--birdview-fade', settings.overlay_transition + 's');
+            overlay.style.setProperty('--birdview-margin', settings.margin + 'px');
+            html.appendChild(overlay);
+            overlay.offsetHeight;
+        }
+        overlay.classList.toggle('birdview_on_dark', darkPage());
         overlay.classList.remove('fading');
         overlay.classList.add('show');
         overlay.replaceChildren();
@@ -237,9 +243,12 @@
             overlay.appendChild(here);
         }
 
-        var help = document.createElement('span');
-        help.innerText = 'Press Z to toggle';
-        overlay.appendChild(help);
+        // Keyboards only
+        if(matchMedia('(hover: hover) and (pointer: fine)').matches){
+            var help = document.createElement('span');
+            help.innerText = 'Press Z to toggle';
+            overlay.appendChild(help);
+        }
     }
 
     function fadeOverlay(){
@@ -249,9 +258,18 @@
     }
 
     function hideOverlay(){
-        if(!overlay) return;
-        overlay.classList.remove('show', 'fading');
-        overlay.replaceChildren();
+        if(overlay) overlay.remove();
+        overlay = null;
+    }
+
+    // The window's color, around the map
+    function darkPage(){
+        var colors = [getComputedStyle(html).backgroundColor, getComputedStyle(body).backgroundColor];
+        for(var i = 0; i < colors.length; i++){
+            var dark = isDark(colors[i]);
+            if(dark !== null) return dark;
+        }
+        return false;
     }
 
     function removeInterface(){
@@ -283,8 +301,10 @@
         }
         titles.replaceChildren();
         titles.classList.remove('fading');
+        titles.classList.toggle('birdview_on_dark', darkPage());
+        // From inside the overlay to 8px from the map's left edge
         var gap = settings.margin + 12;
-        var width = page.left + spring.now.x - gap * 2;
+        var width = page.left + spring.now.x - 8 - gap;
         if(width < 24) return;
         var marked = body.querySelectorAll('[data-birdview-title]');
         for(var i = 0; i < marked.length; i++){
@@ -346,27 +366,35 @@
         return page.top + body.offsetHeight + page.below;
     }
 
+    // A short page zooms out less: just enough to fit inside the overlay
     function mapScale(){
-        return Math.min(1, settings.zoom);
+        var fit = (windowSize().height - settings.margin * 2) / pageHeight();
+        return Math.min(1, Math.max(settings.zoom, fit));
     }
 
-    // The whole document scaled, from its top, centered by origin_X
+    // The whole document scaled, centered by origin_X, from its top. Centered in the window when shorter
     function mapZoom(){
         var scale = mapScale();
         return {
             scale: scale,
             x: (html.clientWidth - page.offsetWidth * scale) * settings.origin_X / 100 - page.left,
-            y: page.top * scale - page.top
+            y: page.top * scale - page.top + Math.max(0, (windowSize().height - pageHeight() * scale) / 2)
         };
     }
 
+    // The document's height on the map
+    function mapHeight(){
+        return Math.max(pageHeight() * map.scale, windowSize().height);
+    }
+
+    // Whole pixels, so the page doesn't shift by a fraction when it lands
     function clampScroll(scroll_Y, document_height){
-        return Math.min(Math.max(scroll_Y, 0), Math.max(0, document_height - windowSize().height));
+        return Math.round(Math.min(Math.max(scroll_Y, 0), Math.max(0, document_height - windowSize().height)));
     }
 
     // How far down the <body> a point on screen is
     function bodyPointAt(screen_Y){
-        var top = page.top + spring.now.y - (layout === 'flight' ? 0 : window.scrollY);
+        var top = page.top + spring.now.y - window.scrollY;
         return (screen_Y - top) / spring.now.scale;
     }
 
@@ -386,23 +414,19 @@
     //
     ////////////////////////////////////////////////////////////////////////
 
-    // The transform follows the new corner, so the <body> stays in place on screen
+    // Absolute at the <body>'s own place, so nothing moves
     function setLayout(next, document_height){
-        if(layout === 'page' && next === 'flight') spring.now = { scale: 1, x: -window.scrollX, y: -window.scrollY };
-        if(layout === 'map' && next === 'flight'){
-            spring.now.x -= window.scrollX;
-            spring.now.y -= window.scrollY;
-        }
         layout = next;
-        var on = next !== 'page';
-        body.style.position = !on ? '' : next === 'flight' ? 'fixed' : 'absolute';
+        var on = next === 'map';
+        body.style.position = on ? 'absolute' : '';
         body.style.top = on ? '0' : '';
         body.style.left = on ? '0' : '';
         body.style.width = on ? page.width : '';
         html.style.height = on ? Math.ceil(document_height) + 'px' : '';
         // Scroll anchoring would nudge the map when the page under it changes
         html.style.overflowAnchor = on ? 'none' : '';
-        return html.scrollHeight;
+        // The document's height once the zoom ends
+        return Math.ceil(document_height);
     }
 
     ////////////////////////////////////////////////////////////////////////
@@ -460,7 +484,6 @@
     }
 
     function render(){
-        body.style.willChange = 'transform';
         body.style.transformOrigin = '0 0';
         body.style.transition = 'none';
         body.style.transform = transformOf(spring.now);
@@ -503,7 +526,6 @@
         }
         if(path.length < 2) return land();
         path[path.length - 1] = copy(spring.target);
-        body.style.willChange = 'transform';
         body.style.transformOrigin = '0 0';
         body.style.transition = 'none';
         body.style.transform = transformOf(spring.target);
@@ -536,30 +558,24 @@
         return copied;
     }
 
-    // At rest. A scroll by hand during the flight goes back into the scroll position, so nothing moves
+    // At rest
     function land(){
         stopSpring();
         spring.speed = { scale: 0, x: 0, y: 0 };
+        spring.now = copy(spring.target);
         if(scaled){
-            var map_scroll = map.y - spring.target.y;
-            spring.now = copy(map);
-            setLayout('map', html.scrollHeight);
-            window.scrollTo(window.scrollX, map_scroll);
             render();
             showTitles();
         }else{
-            var page_scroll = -spring.target.y;
             setLayout('page');
-            spring.now = { scale: 1, x: 0, y: 0 };
             body.style.transform = '';
             body.style.transition = '';
             body.style.transformOrigin = '';
-            body.style.willChange = '';
-            window.scrollTo(window.scrollX, page_scroll);
             hideOverlay();
             removeTitles();
             fadeFixedElements(false);
             away = false;
+            html.classList.remove('birdview_on');
             if(settings.callback_end) settings.callback_end();
         }
     }
@@ -579,25 +595,29 @@
         if(scaled) return;
         sync();
         if(layout === 'page') measurePage();
+        origin.page = window.scrollY;
         var middle = windowSize().height / 2;
         var point = bodyPointAt(middle);
         scaled = true;
         turned_on_at = performance.now();
         map = mapZoom();
-        var height = setLayout('flight', pageHeight() * map.scale);
-        window.scrollTo(window.scrollX, clampScroll(page.top + map.y + map.scale * point - middle, height));
+        var height = setLayout('map', mapHeight());
+        scrollAndHold(clampScroll(page.top + map.y + map.scale * point - middle, height));
+        origin.map = window.scrollY;
         holdFocus(true);
         showOverlay();
         fadeFixedElements(true);
-        fly({ scale: map.scale, x: map.x, y: map.y - window.scrollY });
+        fly(map);
         watch();
         if(!away){
             away = true;
+            html.classList.add('birdview_on');
             if(settings.callback_start) settings.callback_start();
         }
     }
 
-    // The point at screen_Y stays under it while the page grows around it. Without one, the middle of the window
+    // The point at screen_Y stays under it while the page grows around it.
+    // Without one: back where the page was if the map didn't move, else the middle of the window
     function exitBirdview(screen_Y){
         if(!scaled) return;
         sync();
@@ -608,9 +628,18 @@
         unwatch();
         fadeTitles();
         fadeOverlay();
-        var height = setLayout('flight', pageHeight());
-        window.scrollTo(window.scrollX, clampScroll(page.top + point - anchor, height));
-        fly({ scale: 1, x: -window.scrollX, y: -window.scrollY });
+        var unmoved = screen_Y === undefined && Math.abs(window.scrollY - origin.map) < 1;
+        var height = setLayout('map', pageHeight());
+        scrollAndHold(unmoved ? origin.page : clampScroll(page.top + point - anchor, height));
+        fly({ scale: 1, x: 0, y: 0 });
+    }
+
+    // Scrolls to where the zoom ends, and moves the <body> by as much, so it stays in place on screen
+    function scrollAndHold(scroll_Y){
+        var before = window.scrollY;
+        window.scrollTo(window.scrollX, scroll_Y);
+        spring.now.y += window.scrollY - before;
+        render();
     }
 
     function holdFocus(on){
@@ -626,8 +655,9 @@
 
     var mapped_for = null;
 
+    // Not the window's height: Safari's toolbars change it while scrolling
     function sizes(){
-        return [html.clientWidth, body.offsetHeight, windowSize().height].join();
+        return [html.clientWidth, body.offsetHeight].join();
     }
 
     function watch(){
@@ -635,14 +665,12 @@
         watcher = new ResizeObserver(remap);
         watcher.observe(body);
         window.addEventListener('resize', remap, false);
-        if(window.visualViewport) window.visualViewport.addEventListener('resize', remap, false);
     }
 
     function unwatch(){
         if(watcher) watcher.disconnect();
         watcher = null;
         window.removeEventListener('resize', remap, false);
-        if(window.visualViewport) window.visualViewport.removeEventListener('resize', remap, false);
     }
 
     // The map follows a new window width or page height, around the point in the middle
@@ -656,10 +684,10 @@
             page.offsetWidth += html.clientWidth - page.windowWidth;
             page.windowWidth = html.clientWidth;
             body.style.width = page.width;
-            spring.now = map = mapZoom();
-            render();
         }
-        var height = pageHeight() * map.scale;
+        spring.now = map = mapZoom();
+        render();
+        var height = mapHeight();
         html.style.height = Math.ceil(height) + 'px';
         window.scrollTo(window.scrollX, clampScroll(page.top + map.y + map.scale * point - middle, height));
         scheduleTitles();
@@ -774,7 +802,6 @@
         birdview.destroy();
         settings = extend(defaults, options || {});
         if(settings.button) createButton();
-        if(settings.overlay) createOverlay();
 
         if(settings.touch){
             document.addEventListener('touchstart', eventHandler, false);
@@ -798,11 +825,11 @@
         stopSpring();
         scaled = false;
         away = false;
+        html.classList.remove('birdview_on');
         body.inert = false;
         setLayout('page');
         body.style.transform = '';
         body.style.transformOrigin = '';
-        body.style.willChange = '';
         removeFades();
         removeInterface();
 
