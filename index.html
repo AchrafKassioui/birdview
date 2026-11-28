@@ -57,7 +57,7 @@
         <section id="download">
             <h3><a href="/" rel="author">Achraf Kassioui</a></h3>
 
-            <p>Updated <time datetime="2026-11-16">16 Nov 2026</time>. <a href="https://github.com/AchrafKassioui/birdview#change-log">Change&nbsp;log</a></p>
+            <p>Updated <time datetime="2026-11-28">28 Nov 2026</time>. <a href="https://github.com/AchrafKassioui/birdview#change-log">Change&nbsp;log</a></p>
 
             <a class="download_button" href="birdview.js">birdview.js</a>
             <a class="download_button" href="birdview.css">birdview.css</a>
@@ -143,16 +143,19 @@
 <pre><code>birdview.init({
     shortcut: 90,
     button: true,
-    button_text: 'Birdview',
-    overlay: true,
-    margin: 8,
-    stiffness: 700,
-    overlay_transition: 0.3,
-    origin_X: 50,
-    fade_fixed: true,
+    button_text: 'Zoom Out',
     adaptive_button: true,
+    overlay: true,
+    overlay_transition: 0.3,
+    margin: 8,
+    stiffness: 300,
+    origin_X: 50,
+    zoom: 0.25,
+    titles: true,
+    fade_fixed: true,
     callback_start: function(){},
-    callback_end: function(){}
+    callback_end: function(){},
+    touch: true
 });</code></pre>
 
             <h4 id="user-interface">1. User interface</h4>
@@ -172,7 +175,7 @@
                 <li>
                     <span>
                     <code>button_text</code>: <i>String</i><br>
-                    Text inside Birdview’s auto generated button. Default value is 'Birdview'.
+                    Text inside Birdview’s auto generated button. Default value is 'Zoom Out'.
                     </span>
                 </li>
                 <li>
@@ -186,10 +189,31 @@
                 <li>
                     <span>
                     <code>margin</code>: <i>Number</i><br>
-                    Space between the window's edges and the overlay, in pixels. In Birdview, the page shrinks to fit inside the overlay. Default value is <i>8</i>.<br>
+                    Space between the window's edges and the overlay, in pixels. The map's top and bottom stop at the overlay's edges. Default value is <i>8</i>.<br>
                     <button class="options_button set" onclick="birdview.init({margin: 0}); birdview.toggle();">Margin = 0</button>
                     <button class="options_button set" onclick="birdview.init({margin: 40}); birdview.toggle();">Margin = 40</button>
                     <button class="options_button reset">Reset</button>
+                    </span>
+                </li>
+                <li>
+                    <span>
+                    <code>zoom</code>: <i>Number</i><br>
+                    The smallest scale of the map. Lower shows more of the page at once. A page short enough to fit inside the overlay at a larger scale zooms out only that much. Default value is <i>0.25</i>.<br>
+                    <button class="options_button set" onclick="birdview.init({zoom: 0.15}); birdview.toggle();">Zoom = 0.15</button>
+                    <button class="options_button set" onclick="birdview.init({zoom: 0.5}); birdview.toggle();">Zoom = 0.5</button>
+                    <button class="options_button reset">Reset</button>
+                    </span>
+                </li>
+                <li>
+                    <span>
+                    <code>titles</code>: <i>Boolean</i><br>
+                    Shows titles beside the map, at the height of each element with a <code>data-birdview-title</code> attribute. Default value is <i>true</i>.
+                    </span>
+                </li>
+                <li>
+                    <span>
+                    <code>touch</code>: <i>Boolean</i><br>
+                    Pinch in to turn Birdview on, pinch out or tap to dive. Default value is <i>true</i>.
                     </span>
                 </li>
             </ul>
@@ -199,7 +223,7 @@
                 <li>
                     <span>
                     <code>stiffness</code>: <i>Number</i><br>
-                    How hard the spring that moves the zoom pulls it to where it goes. Higher is snappier. The spring never overshoots, and it can turn around at any moment. <i>0</i> turns the animation off. Default value is <i>700</i>.<br>
+                    How hard the spring that moves the zoom pulls it to where it goes. Higher is snappier. The spring never overshoots, and it can turn around at any moment. <i>0</i> turns the animation off. Default value is <i>300</i>.<br>
                     <button class="options_button set" onclick="birdview.init({stiffness: 0}); birdview.toggle();">Stiffness = 0</button>
                     <button class="options_button set" onclick="birdview.init({stiffness: 40}); birdview.toggle();">Stiffness = 40</button>
                     <button class="options_button set" onclick="birdview.init({stiffness: 3000}); birdview.toggle();">Stiffness = 3000</button>
@@ -266,16 +290,19 @@
         <section id="how-it-works">
             <h3><a href="#how-it-works">How it works</a></h3>
             <p>
-                Birdview.js leaves your page as it is until you turn it on. Then it scales the <code>body</code> with a CSS transform, so the whole document, its full width and height, margins included, fits inside the overlay. When you turn it off, the transform is removed, so the page is back exactly as it was.
+                Birdview.js leaves your page as it is until you turn it on. Then it scales the <code>body</code> with a CSS transform into a map of the whole document. The document becomes as tall as the map, so you scroll the map with the browser's own scrolling and scrollbar. When you turn it off, the transform is removed, so the page is back exactly as it was.
             </p>
             <p>
-                The zoom starts from where you are: the part of the page you were looking at shrinks into its place in the overview. Clicking or tapping a place dives into it, keeping that place under your finger.
+                The zoom starts from where you are: the part of the page in the middle of the window stays there while the page shrinks around it. Clicking or tapping a place dives into it, keeping that place under your finger. Closing with the cross, the button or Escape goes back where you were, or to the middle of the window if you scrolled the map.
             </p>
             <p>
-                While Birdview is on, it watches the page and the window. If the content changes, for example when filtering a list, or if the window is resized or the phone rotated, Birdview zooms again on the new content.
+                The zoom is moved by a spring. It is computed in advance and played by the browser as one animation, so it stays smooth while the page is busy. Turning around mid-zoom starts a new spring from the current position and speed.
             </p>
             <p>
-                The overlay is added outside the <code>body</code>, so it is never scaled. It uses the system font. To give it your page's font, style it with the ID <code>birdview_auto_generated_overlay</code>.
+                While Birdview is on, it watches the page and the window. If the content changes, for example when filtering a list, or if the window is resized or the phone rotated, Birdview remaps the new content.
+            </p>
+            <p>
+                The overlay is added outside the <code>body</code>, so it is never scaled, and only while Birdview is on. Over a dark page, it turns light on dark. It uses the system font. To give it your page's font, style it with the ID <code>birdview_auto_generated_overlay</code>.
             </p>
             <p>
                 Elements with <code>position: fixed</code> are tricky to handle. What should happen when the page zooms? Should they be fixed relative to the zoomed document? Should they be fixed relative the browser window?
@@ -291,7 +318,7 @@
             <h3><a href="#compatibility">Compatibility</a></h3>
             <p>Birdview.js is tested on:</p>
             <ul>
-                <li><strong>Mac</strong>: Safari and Google Chrome.</li>
+                <li><strong>Mac</strong>: Safari, Google Chrome and Firefox.</li>
                 <li><strong>iPhone and iPad</strong>: Safari.</li>
             </ul>
         </section>

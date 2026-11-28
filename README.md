@@ -21,6 +21,18 @@ Visit [**achrafkassioui.com/birdview**](https://www.achrafkassioui.com/birdview/
 
 ## Change Log
 
+### 3.0.0
+
+- Birdview is a scrolling map: the document becomes as tall as the scaled page, scrolled with the browser's own scrolling and scrollbar.
+- New `zoom` setting: the smallest map scale. Short pages zoom out only enough to fit inside the overlay.
+- New `titles` setting: titles beside the map, from `data-birdview-title` attributes.
+- The map's top and bottom stop at the overlay's edges.
+- Closing with the cross, the button or Escape goes back where you were. Clicking or tapping the map dives under the pointer.
+- The `body` is never `position: fixed`, so Safari on iPhone no longer keeps the overlay's tint in its bars.
+- The overlay exists only while Birdview is on, and turns light on dark over dark pages.
+- The zoom animation waits for its first frame to be drawn, so Safari plays it whole on long pages.
+- The keyboard hint shows only on devices with a mouse or trackpad.
+
 ### 2.2.1
 
 - Fixed flashing overlay when birdview is disabled with a scroll in Mobile Safari.

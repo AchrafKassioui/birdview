@@ -83,7 +83,8 @@
         now: { scale: 1, x: 0, y: 0 },
         speed: { scale: 0, x: 0, y: 0 },
         target: { scale: 1, x: 0, y: 0 },
-        animations: []
+        animations: [],
+        frame: 0
     };
 
     // The map's transform at rest
@@ -116,9 +117,9 @@
         overlay: true,            // show the overlay and its controls
         overlay_transition: 0.3,  // overlay and titles fade, in seconds
         margin: 8,                // space around the overlay, in pixels
-        stiffness: 500,           // zoom spring: higher is faster, 0 turns the animation off
+        stiffness: 300,           // zoom spring: higher is faster, 0 turns the animation off
         origin_X: 50,             // map position: 0 left, 50 center, 100 right
-        zoom: 0.25,               // map scale: lower shows more of the page
+        zoom: 0.25,               // smallest map scale: lower shows more of the page
         titles: true,             // titles beside the map, from data-birdview-title
         fade_fixed: true,         // fade out fixed elements while on
         callback_start: null,     // called when Birdview turns on
@@ -246,7 +247,7 @@
         // Keyboards only
         if(matchMedia('(hover: hover) and (pointer: fine)').matches){
             var help = document.createElement('span');
-            help.innerText = 'Press Z to toggle';
+            help.innerText = String.fromCharCode(settings.shortcut) + ' to toggle';
             overlay.appendChild(help);
         }
     }
@@ -366,25 +367,30 @@
         return page.top + body.offsetHeight + page.below;
     }
 
+    // Space above and below the map, so its ends stop at the overlay's edges
+    function edge(){
+        return settings.overlay ? settings.margin : 0;
+    }
+
     // A short page zooms out less: just enough to fit inside the overlay
     function mapScale(){
-        var fit = (windowSize().height - settings.margin * 2) / pageHeight();
+        var fit = (windowSize().height - edge() * 2) / pageHeight();
         return Math.min(1, Math.max(settings.zoom, fit));
     }
 
-    // The whole document scaled, centered by origin_X, from its top. Centered in the window when shorter
+    // The whole document scaled, centered by origin_X, from the overlay's top. Centered in the window when shorter
     function mapZoom(){
         var scale = mapScale();
         return {
             scale: scale,
             x: (html.clientWidth - page.offsetWidth * scale) * settings.origin_X / 100 - page.left,
-            y: page.top * scale - page.top + Math.max(0, (windowSize().height - pageHeight() * scale) / 2)
+            y: page.top * scale - page.top + Math.max(edge(), (windowSize().height - pageHeight() * scale) / 2)
         };
     }
 
     // The document's height on the map
     function mapHeight(){
-        return Math.max(pageHeight() * map.scale, windowSize().height);
+        return Math.max(pageHeight() * map.scale + edge() * 2, windowSize().height);
     }
 
     // Whole pixels, so the page doesn't shift by a fraction when it lands
@@ -535,6 +541,15 @@
         zoom.onfinish = function(){
             if(spring.started === zoom) land();
         };
+        // Paused on its first point until the next frame is drawn.
+        // Safari starts the clock before drawing that frame, which skips the start on long pages
+        zoom.pause();
+        spring.frame = requestAnimationFrame(function(){
+            spring.frame = requestAnimationFrame(function(){
+                spring.frame = 0;
+                if(spring.started === zoom) zoom.play();
+            });
+        });
     }
 
     function sync(){
@@ -547,6 +562,8 @@
     }
 
     function stopSpring(){
+        cancelAnimationFrame(spring.frame);
+        spring.frame = 0;
         spring.animations.forEach(function(animation){ animation.cancel(); });
         spring.animations = [];
         spring.started = null;
