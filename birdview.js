@@ -101,8 +101,7 @@
         moved: false
     };
 
-    // The zoom holds its first point until that frame is drawn. Safari starts the clock before drawing it,
-    // which skips the start of the zoom on long pages. The cost is 2 frames of delay in every browser
+    // Hold the zoom's first point until it is drawn. Safari starts the clock before drawing it and skips the start on long pages. Costs 2 frames everywhere
     var wait_first_frame = true;
 
     var supports = 'ResizeObserver' in window && 'closest' in Element.prototype;
@@ -123,7 +122,7 @@
         margin: 8,                // space around the overlay, in pixels
         stiffness: 300,           // zoom spring: higher is faster, 0 turns the animation off
         origin_X: 50,             // map position: 0 left, 50 center, 100 right
-        zoom: 0.25,               // smallest map scale: lower shows more of the page
+        zoom: 0.20,               // smallest map scale: lower shows more of the page
         titles: true,             // titles beside the map, from data-birdview-title
         fade_fixed: true,         // fade out fixed elements while on
         callback_start: null,     // called when Birdview turns on
@@ -371,7 +370,7 @@
         return page.top + body.offsetHeight + page.below;
     }
 
-    // Space above and below the map, so its ends stop at the overlay's edges
+    // Map ends stop at the overlay's edges
     function edge(){
         return settings.overlay ? settings.margin : 0;
     }
@@ -382,7 +381,7 @@
         return Math.min(1, Math.max(settings.zoom, fit));
     }
 
-    // The whole document scaled, centered by origin_X, from the overlay's top. Centered in the window when shorter
+    // Centered in the window when shorter
     function mapZoom(){
         var scale = mapScale();
         return {
@@ -545,8 +544,7 @@
         zoom.onfinish = function(){
             if(spring.started === zoom) land();
         };
-        // Paused on its first point until the next frame is drawn.
-        // Safari starts the clock before drawing that frame, which skips the start on long pages
+        // See wait_first_frame
         if(!wait_first_frame) return;
         zoom.pause();
         spring.frame = requestAnimationFrame(function(){
