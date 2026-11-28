@@ -1,8 +1,8 @@
 /*
 *
 * Birdview.css
-* 2.2.1
-* 19 Nov 2026
+* 3.0.0
+* 28 Nov 2026
 *
 * www.achrafkassioui.com/birdview/
 *
@@ -18,7 +18,9 @@
 
 #birdview_auto_generated_button,
 #birdview_auto_generated_overlay,
-#birdview_auto_generated_overlay *{
+#birdview_auto_generated_overlay *,
+#birdview_auto_generated_titles,
+#birdview_auto_generated_titles *{
     all: revert;
 }
 
@@ -286,4 +288,46 @@
         max-width: 25%;
         font-size: 16px;
     }
+}
+
+/****************************************************
+*
+* Section titles
+*
+****************************************************/
+
+/* A layer as tall as the document, so the titles scroll with the map. Above the overlay, never in the way of a click */
+#birdview_auto_generated_titles{
+    position: absolute;
+    top: 0;
+    left: 0;
+    width: 100%;
+    pointer-events: none;
+    z-index: 1001;
+    opacity: 0;
+}
+
+#birdview_auto_generated_titles.show{
+    opacity: 1;
+    transition: opacity var(--birdview-fade, 0.3s) ease;
+}
+
+#birdview_auto_generated_titles.show.fading{
+    opacity: 0;
+    transition-duration: 0.15s;
+}
+
+/* Beside the map at its section's height, against the map's left edge, wrapping when long */
+#birdview_auto_generated_titles .birdview_title{
+    position: absolute;
+    display: block;
+    margin: 0;
+    color: #fff;
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Oxygen-Sans, Ubuntu, Cantarell, sans-serif;
+    font-style: normal;
+    font-weight: 500;
+    font-size: 15px;
+    line-height: 1.3;
+    text-align: right;
+    overflow-wrap: break-word;
 }

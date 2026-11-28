@@ -1,8 +1,8 @@
 ////////////////////////////////////////////////////////////////////////
 //
 // Birdview.js
-// 2.2.1
-// Current version: 19 Nov 2026
+// 3.0.0
+// Current version: 28 Nov 2026
 // First version: 20 May 2017
 //
 // www.achrafkassioui.com/birdview/
@@ -40,10 +40,17 @@
     //
     // How it works
     //
-    // Turning on scales the <body> with a CSS transform to fit the overlay.
-    // The overlay and button sit in <html>, outside the <body>, so they aren't scaled.
-    // Fixed elements fade out while on. Content or window changes zoom again.
-    // Scrolling by hand turns it off.
+    // Birdview is a map of the page: the <body>, scaled down, scrolled like any page.
+    //
+    // Turning on takes the <body> out of the document's flow and scales it with a CSS transform.
+    // The document's height then follows the scaled <body>, so the browser's own scrolling
+    // moves the map: wheel, trackpad, touch, keys and scrollbar. Birdview does nothing while scrolling.
+    //
+    // The layout changes once, when turning on or off. The scroll position changes with it,
+    // and the transform makes up the difference, so nothing moves on screen. Then a spring zooms.
+    //
+    // Elements with a data-birdview-title attribute get a title beside the map, at their height.
+    // The titles, the overlay and the button sit in <html>, outside the <body>, so they aren't scaled.
     //
     ////////////////////////////////////////////////////////////////////////
 
@@ -54,18 +61,18 @@
     var body = document.body;
     var overlay;
     var button;
+    var titles;
 
+    // On, or turning on
     var scaled = false;
     var watcher = null;
 
-    // Document bounds, measured on turning on
-    var page = { top: 0, left: 0, extra: 0, extra_X: 0 };
+    // Where the <body> sits in the page as it is: its corner, its width as set, and its size.
+    // Measured when turning on from the page as it is
+    var page = { top: 0, left: 0, width: '', offsetWidth: 0, height: 0, windowWidth: 0 };
 
     // Fade animations of fixed elements
     var fades = [];
-
-    // Scroll position at the last zoom
-    var zoom_scroll = { x: 0, y: 0 };
 
     // From turning on until fully zoomed back in. Used by the callbacks
     var away = false;
@@ -73,16 +80,14 @@
     // When Birdview last turned on
     var turned_on_at = 0;
 
-    // Zoom spring: position, speed and target
+    // Zoom spring: the <body>'s transform, its speed and its target.
+    // On screen, a point v pixels down the <body> sits at page.top + y + scale * v - scrollY
     var spring = {
         now: { scale: 1, x: 0, y: 0 },
         speed: { scale: 0, x: 0, y: 0 },
         target: { scale: 1, x: 0, y: 0 },
         animations: []
     };
-
-    // Wheel gestures: events less than 150ms apart. A gesture started before Birdview is ignored
-    var wheel_gesture = { last: 0, began_before_birdview: false };
 
     var touch = {
         startX: 0,
@@ -97,9 +102,6 @@
         moved: false
     };
 
-    // Keys that turn Birdview off: arrows, space, page up and down, home, end, esc
-    var scrolling_keys = {37: 1, 38: 1, 39: 1, 40: 1, 32: 1, 33: 1, 34: 1, 35: 1, 36: 1, 27: 1};
-
     var supports = 'ResizeObserver' in window && 'closest' in Element.prototype;
 
     ////////////////////////////////////////////////////////////////////////
@@ -111,13 +113,17 @@
     var defaults = {
         shortcut: 90,           // Z
         button: true,
-        button_text: 'Birdview',
+        button_text: 'Zoom Out',
         adaptive_button: true,  // light-on-dark button over dark content
         overlay: true,
         overlay_transition: 0.3,    // overlay fade, in seconds
         margin: 8,              // space around the overlay, in pixels
+        map_top: 96,            // space above the map, under the overlay's title, in pixels
         stiffness: 700,         // zoom spring. 0 turns the animation off
-        origin_X: 50,           // zoomed page position: 0 left, 50 center, 100 right
+        origin_X: 50,           // map position: 0 left, 50 center, 100 right
+        // The map's zoom: a number, or a function of the window's width
+        scale: function(width){ return width < 700 ? 0.4 : 0.25; },
+        titles: true,           // titles beside the map, from data-birdview-title
         fade_fixed: true,       // fade out fixed elements while on
         callback_start: null,
         callback_end: null,
@@ -208,6 +214,7 @@
         unfollowBackdrop();
         if(button) button.remove();
         if(overlay) overlay.remove();
+        removeTitles();
         button = null;
         overlay = null;
     }
@@ -267,11 +274,11 @@
             var here = document.createElement('a');
             here.href = window.location.href;
             here.innerText = document.title;
-                overlay.appendChild(here);
+            overlay.appendChild(here);
         }
 
         var span = document.createElement('span');
-        span.innerHTML = 'Click to dive<br>Press Z or pinch to toggle birdview';
+        span.innerHTML = 'Scroll the map, click to dive<br>Press Z or Esc to zoom back in';
         overlay.appendChild(span);
     }
 
@@ -283,26 +290,74 @@
 
     ////////////////////////////////////////////////////////////////////////
     //
-    // Measurements
+    // Section titles
+    //
+    // One title per element with a data-birdview-title attribute, beside the map at the element's height.
+    // They sit in a layer in <html> that scrolls with the document and isn't scaled. Shown once the map is still.
     //
     ////////////////////////////////////////////////////////////////////////
 
-    // Measured untransformed: where the <body> starts, and how far the document extends past it
-    function measurePage(){
-        var rect = body.getBoundingClientRect();
-        page.top = rect.top + window.scrollY;
-        page.left = rect.left + window.scrollX;
-        page.extra = Math.max(html.scrollHeight, body.scrollHeight) - (page.top + body.offsetHeight);
-        page.extra_X = Math.max(html.scrollWidth, body.scrollWidth) - (page.left + body.offsetWidth);
+    var titlesFrame = 0;
+
+    function showTitles(){
+        titlesFrame = 0;
+        if(!settings.titles || !scaled || spring.animations.length) return;
+        if(!titles){
+            titles = document.createElement('div');
+            titles.id = 'birdview_auto_generated_titles';
+            titles.setAttribute('aria-hidden', 'true');
+            titles.style.setProperty('--birdview-fade', settings.overlay_transition + 's');
+            html.appendChild(titles);
+        }
+        titles.replaceChildren();
+        titles.classList.remove('fading');
+        // The space left of the map
+        var mapLeft = page.left + spring.now.x;
+        var gap = settings.margin + 12;
+        var width = mapLeft - gap * 2;
+        if(width < 24) return;
+        var marked = body.querySelectorAll('[data-birdview-title]');
+        for(var i = 0; i < marked.length; i++){
+            var element = marked[i];
+            var text = element.getAttribute('data-birdview-title');
+            // Hidden elements, like entries a filter leaves out, have no title
+            if(!text || !element.getClientRects().length) continue;
+            var title = document.createElement('div');
+            title.className = 'birdview_title';
+            title.textContent = text;
+            title.style.top = (element.getBoundingClientRect().top + window.scrollY) + 'px';
+            title.style.left = gap + 'px';
+            title.style.width = width + 'px';
+            titles.appendChild(title);
+        }
+        titles.style.height = html.scrollHeight + 'px';
+        // Laid out, then faded in
+        titles.offsetHeight;
+        titles.classList.add('show');
     }
 
-    // Document size. A transform doesn't change it
-    function documentSize(){
-        return {
-            width: page.left + body.offsetWidth + page.extra_X,
-            height: page.top + body.offsetHeight + page.extra
-        };
+    function scheduleTitles(){
+        if(!titlesFrame) titlesFrame = requestAnimationFrame(showTitles);
     }
+
+    function fadeTitles(){
+        cancelAnimationFrame(titlesFrame);
+        titlesFrame = 0;
+        if(titles) titles.classList.add('fading');
+    }
+
+    function removeTitles(){
+        cancelAnimationFrame(titlesFrame);
+        titlesFrame = 0;
+        if(titles) titles.remove();
+        titles = null;
+    }
+
+    ////////////////////////////////////////////////////////////////////////
+    //
+    // Measurements
+    //
+    ////////////////////////////////////////////////////////////////////////
 
     // Visible area of the window. Follows the phone's toolbars and rotation
     function windowSize(){
@@ -310,27 +365,35 @@
         return visual ? { width: visual.width, height: visual.height } : { width: html.clientWidth, height: html.clientHeight };
     }
 
-    // Zoom that fits the whole document in the overlay, never enlarged
-    function birdviewZoom(scale){
-        var size = windowSize();
-        var document_size = documentSize();
-        var margin = settings.margin;
-        var box = { width: size.width - margin * 2, height: size.height - margin * 2 };
-        if(scale === undefined) scale = Math.min(box.width / document_size.width, box.height / document_size.height, 1);
-        var offset_X = margin + (box.width - document_size.width * scale) * settings.origin_X / 100;
-        var offset_Y = margin + (box.height - document_size.height * scale) / 2;
+    // The <body> in the page as it is, before anything changes it
+    function measurePage(){
+        var rect = body.getBoundingClientRect();
+        page.top = rect.top + window.scrollY;
+        page.left = rect.left + window.scrollX;
+        page.width = getComputedStyle(body).width;
+        page.offsetWidth = body.offsetWidth;
+        page.height = body.offsetHeight;
+        page.windowWidth = html.clientWidth;
+    }
+
+    function mapScale(){
+        return typeof settings.scale === 'function' ? settings.scale(windowSize().width) : settings.scale;
+    }
+
+    // The map's transform: centered by origin_X, its top under the overlay's title
+    function mapZoom(){
+        var scale = Math.min(1, mapScale());
+        var free = html.clientWidth - page.offsetWidth * scale;
         return {
             scale: scale,
-            offset_X: offset_X,
-            offset_Y: offset_Y,
-            x: offset_X + page.left * scale - page.left + window.scrollX,
-            y: offset_Y + page.top * scale - page.top + window.scrollY
+            x: free * settings.origin_X / 100 - page.left,
+            y: settings.map_top - page.top
         };
     }
 
-    // Zoom back to the page as it is
-    function pageZoom(){
-        return { scale: 1, x: 0, y: 0 };
+    // How far down the <body> a point on screen is, with the transform as it is now
+    function bodyPointAt(screen_Y){
+        return (screen_Y + window.scrollY - page.top - spring.now.y) / spring.now.scale;
     }
 
     // Whether the browser's pinch zoom is at 1:1
@@ -342,6 +405,56 @@
         var dx = a.x - b.x;
         var dy = a.y - b.y;
         return Math.sqrt(dx * dx + dy * dy);
+    }
+
+    ////////////////////////////////////////////////////////////////////////
+    //
+    // Layout
+    //
+    // On: the <body> leaves the flow, keeping its place and width, and the document is as tall as the map.
+    // Off: the <body> is back in the flow.
+    //
+    ////////////////////////////////////////////////////////////////////////
+
+    function layOutMap(zoom){
+        body.style.position = 'absolute';
+        body.style.top = '0';
+        body.style.left = '0';
+        body.style.width = page.width;
+        body.style.transformOrigin = '0 0';
+        // The browser's scroll anchoring would nudge the map when the page under it changes
+        html.style.overflowAnchor = 'none';
+        fitDocument(zoom);
+    }
+
+    // The document's height: the map, with the same space under it as above it
+    function fitDocument(zoom){
+        var height = page.top + zoom.y + zoom.scale * body.offsetHeight + settings.map_top;
+        html.style.height = Math.ceil(height) + 'px';
+        return html.scrollHeight;
+    }
+
+    function layOutPage(){
+        body.style.position = '';
+        body.style.top = '';
+        body.style.left = '';
+        body.style.width = '';
+        html.style.height = '';
+        html.style.overflowAnchor = '';
+        // Reading the height makes Safari apply the new layout now
+        return html.scrollHeight;
+    }
+
+    // Scroll at once to a new position, moving the transform so nothing moves on screen
+    function scrollKeepingView(scroll_Y){
+        var from = window.scrollY;
+        window.scrollTo(window.scrollX, scroll_Y);
+        spring.now.y += window.scrollY - from;
+        render();
+    }
+
+    function clampScroll(scroll_Y){
+        return Math.min(Math.max(scroll_Y, 0), Math.max(0, html.scrollHeight - windowSize().height));
     }
 
     ////////////////////////////////////////////////////////////////////////
@@ -393,14 +506,12 @@
 
     ////////////////////////////////////////////////////////////////////////
     //
-    // CSS transforms
+    // Zoom spring
     //
     ////////////////////////////////////////////////////////////////////////
 
     // Zoom to a target, from the current position and speed
     function applyZoom(zoom){
-        sync();
-        zoom_scroll = { x: window.scrollX, y: window.scrollY };
         spring.target.scale = zoom.scale;
         spring.target.x = zoom.x;
         spring.target.y = zoom.y;
@@ -411,9 +522,8 @@
         return 'translate(' + state.x + 'px, ' + state.y + 'px) scale(' + state.scale + ')';
     }
 
-    // Zoom at rest
     function render(){
-        // Own layer while zoomed, so Chrome doesn't redraw the page
+        // Own layer while zoomed, so the browser doesn't redraw the page
         body.style.willChange = 'transform';
         body.style.transformOrigin = '0 0';
         body.style.transition = 'none';
@@ -436,10 +546,9 @@
 
     // At rest once nothing moves by more than a fraction of a pixel
     function resting(state){
-        var size = documentSize();
-        var page_size = Math.max(size.width, size.height);
+        var size = Math.max(page.offsetWidth, page.height);
         for(var key in state.now){
-            var pixels = key === 'scale' ? page_size : 1;
+            var pixels = key === 'scale' ? size : 1;
             if(Math.abs(state.now[key] - spring.target[key]) * pixels > 0.25 || Math.abs(state.speed[key]) * pixels > 5) return false;
         }
         return true;
@@ -506,41 +615,23 @@
     // Remove the transform once zoomed back in, so position: fixed works again
     function removeZoom(){
         stopSpring();
+        spring.now = { scale: 1, x: 0, y: 0 };
+        spring.speed = { scale: 0, x: 0, y: 0 };
         body.style.transform = '';
         body.style.transition = '';
         body.style.transformOrigin = '';
         body.style.willChange = '';
-        html.style.minHeight = '';
-        html.style.minWidth = '';
-    }
-
-    // Scroll while zoomed, shifting the zoom so nothing moves on screen
-    function scrollAtOnce(scroll){
-        sync();
-        var from = { x: window.scrollX, y: window.scrollY };
-        holdScrollPosition(scroll);
-        window.scrollTo(scroll.x, scroll.y);
-        spring.now.x += window.scrollX - from.x;
-        spring.now.y += window.scrollY - from.y;
-        zoom_scroll = { x: window.scrollX, y: window.scrollY };
-        render();
-    }
-
-    // A scroll not by hand moves the zoomed page: hold it still, then spring back
-    function keepPageInView(){
-        sync();
-        spring.now.x += window.scrollX - zoom_scroll.x;
-        spring.now.y += window.scrollY - zoom_scroll.y;
-        applyZoom(birdviewZoom());
     }
 
     // Zoom at rest
     function settle(){
         if(scaled){
             buildMenu();
+            showTitles();
         }else{
             removeZoom();
             hideOverlay();
+            removeTitles();
             fadeFixedElements(false);
             away = false;
             if(settings.callback_end) settings.callback_end();
@@ -557,42 +648,23 @@
         !scaled ? enterBirdview() : exitBirdview();
     };
 
-    // Keep the document size while zoomed, so the scroll position doesn't move
-    function holdScrollPosition(scroll){
-        var size = windowSize();
-        scroll = scroll || { x: window.scrollX, y: window.scrollY };
-        html.style.minHeight = (scroll.y + size.height) + 'px';
-        if(scroll.x) html.style.minWidth = (scroll.x + size.width) + 'px';
-        updateLayout();
-    }
-
-    // Reading the height makes Safari apply the new size now
-    function updateLayout(){
-        return html.scrollHeight;
-    }
-
-    // Furthest scroll position
-    function furthestScroll(){
-        var size = windowSize();
-        var document_size = documentSize();
-        return {
-            x: Math.max(0, document_size.width - size.width),
-            y: Math.max(0, document_size.height - size.height)
-        };
-    }
-
+    // Turn on: the point in the middle of the window stays there while the page shrinks around it
     function enterBirdview(){
         if(scaled) return;
-        wheel_gesture.began_before_birdview = performance.now() - wheel_gesture.last < 150;
-        // Still zooming back in: turn around
-        if(!body.style.transform) measurePage();
-        holdScrollPosition();
+        sync();
+        var middle = windowSize().height / 2;
+        // From the page as it is, or turning around on the way back
+        if(!away) measurePage();
+        var point = bodyPointAt(middle);
         scaled = true;
         turned_on_at = performance.now();
+        var zoom = mapZoom();
+        layOutMap(zoom);
+        scrollKeepingView(clampScroll(page.top + zoom.y + zoom.scale * point - middle));
         holdFocus(true);
         toggleOverlay();
         fadeFixedElements(true);
-        applyZoom(birdviewZoom());
+        applyZoom(zoom);
         watch();
         // Never back to normal: one stay for the callbacks
         if(!away){
@@ -601,15 +673,21 @@
         }
     }
 
-    // Zoom back in where the page was, or at its new end
-    function exitBirdview(){
+    // Turn off: the point at screen_Y, or in the middle of the window, lands in the middle of the window
+    function exitBirdview(screen_Y){
         if(!scaled) return;
-        var furthest = furthestScroll();
-        if(window.scrollX > furthest.x || window.scrollY > furthest.y){
-            zoomInAt({ x: Math.min(window.scrollX, furthest.x), y: Math.min(window.scrollY, furthest.y) });
-        }else{
-            zoomInAt(null);
-        }
+        sync();
+        var middle = windowSize().height / 2;
+        var point = bodyPointAt(screen_Y === undefined ? middle : screen_Y);
+        scaled = false;
+        holdFocus(false);
+        unwatch();
+        fadeTitles();
+        toggleOverlay();
+        layOutPage();
+        scrollKeepingView(clampScroll(page.top + point - middle));
+        // The page can be wider than the map's window, when the window changed while on
+        applyZoom({ scale: 1, x: 0, y: 0 });
     }
 
     // The page is inert under the overlay
@@ -618,92 +696,55 @@
         body.inert = on;
     }
 
-    // Turn off and zoom in
-    function zoomInAt(scroll){
-        scaled = false;
-        holdFocus(false);
-        unwatch();
-        toggleOverlay();
-        if(scroll) scrollAtOnce(scroll);
-        applyZoom(pageZoom());
-    }
-
-    // Dive: zoom in on the point under the pointer
-    function dive(click_X, click_Y){
-        if(!scaled) return;
-        var zoom = birdviewZoom();
-        var furthest = furthestScroll();
-        var document_X = (click_X - zoom.offset_X) / zoom.scale;
-        var document_Y = (click_Y - zoom.offset_Y) / zoom.scale;
-        var place = {
-            x: Math.min(Math.max(document_X - click_X, 0), furthest.x),
-            y: Math.min(Math.max(document_Y - click_Y, 0), furthest.y)
-        };
-        zoomInAt(place);
-    }
-
-    // Sizes at the last zoom. Only real changes zoom again
-    var zoomed_for = null;
-    var zoomed_for_window = null;
+    // Sizes the map was laid out for. Only real changes lay it out again
+    var mapped_for = null;
 
     function sizes(){
         var size = windowSize();
-        return [body.offsetWidth, body.offsetHeight, size.width, size.height].join();
+        return [html.clientWidth, body.offsetHeight, size.height].join();
     }
 
-    function windowSizes(){
-        var size = windowSize();
-        return [size.width, size.height].join();
-    }
-
-    // Zoom again when the content or window changes
+    // Lay the map out again when the content or window changes
     function watch(){
-        zoomed_for = sizes();
-        zoomed_for_window = windowSizes();
-        watcher = new ResizeObserver(rezoom);
+        mapped_for = sizes();
+        watcher = new ResizeObserver(remap);
         watcher.observe(body);
-        window.addEventListener('resize', eventHandler, false);
-        if(window.visualViewport) window.visualViewport.addEventListener('resize', eventHandler, false);
-        document.addEventListener('wheel', blockMomentum, {passive: false});
+        window.addEventListener('resize', remap, false);
+        if(window.visualViewport) window.visualViewport.addEventListener('resize', remap, false);
     }
 
     function unwatch(){
         if(watcher) watcher.disconnect();
         watcher = null;
-        window.removeEventListener('resize', eventHandler, false);
-        if(window.visualViewport) window.visualViewport.removeEventListener('resize', eventHandler, false);
-        document.removeEventListener('wheel', blockMomentum, {passive: false});
+        window.removeEventListener('resize', remap, false);
+        if(window.visualViewport) window.visualViewport.removeEventListener('resize', remap, false);
     }
 
-    // Wheel blocking only while on, so normal scrolling never waits for Birdview
-    function blockMomentum(e){
-        if(wheel_gesture.began_before_birdview) e.preventDefault();
-    }
-
-    // Zoom again: at once for window resizes, with the spring for content changes
-    function rezoom(){
-        if(!scaled || sizes() === zoomed_for) return;
-        var window_changed = windowSizes() !== zoomed_for_window;
-        zoomed_for = sizes();
-        zoomed_for_window = windowSizes();
-        holdScrollPosition();
-        var moving = spring.animations.length > 0;
-        sync();
+    // A window change keeps the point in the middle, at once. A content change only resizes the document and the titles
+    function remap(){
+        if(!scaled || sizes() === mapped_for) return;
+        var window_changed = html.clientWidth !== page.windowWidth;
+        mapped_for = sizes();
+        var middle = windowSize().height / 2;
         if(window_changed){
-            var zoom = birdviewZoom();
-            spring.now = { scale: zoom.scale, x: zoom.x, y: zoom.y };
-            spring.speed = { scale: 0, x: 0, y: 0 };
+            sync();
+            var point = bodyPointAt(middle);
+            // The page as it would be in this window
+            var widened = page.offsetWidth + html.clientWidth - page.windowWidth;
+            page.width = (parseFloat(page.width) + html.clientWidth - page.windowWidth) + 'px';
+            page.offsetWidth = widened;
+            page.windowWidth = html.clientWidth;
+            body.style.width = page.width;
+            spring.now = mapZoom();
             spring.target = copy(spring.now);
-            zoom_scroll = { x: window.scrollX, y: window.scrollY };
-            render();
-            // Settle a zoom cut short, so the menu shows
-            if(moving) settle();
+            spring.speed = { scale: 0, x: 0, y: 0 };
+            fitDocument(spring.now);
+            scrollKeepingView(clampScroll(page.top + spring.now.y + spring.now.scale * point - middle));
+            settle();
             return;
         }
-        var centered = birdviewZoom(spring.now.scale);
-        spring.now.x = centered.x;
-        spring.now.y = centered.y;
-        applyZoom(birdviewZoom());
+        fitDocument(spring.target);
+        scheduleTitles();
     }
 
     ////////////////////////////////////////////////////////////////////////
@@ -712,35 +753,18 @@
     //
     ////////////////////////////////////////////////////////////////////////
 
-    function isPartOfLink(target){
-        return !!target.closest('a');
-    }
-
-    // Tap or click in Birdview: links navigate, anything else dives. Returns whether it dived
-    function tapInBirdview(target, X, Y){
-        if(onOverlayControl(target)){
-            if(target.closest('h1')) birdview.toggle();
-            return false;
-        }
-        if(isPartOfLink(target)) return false;
-        dive(X, Y);
-        return true;
-    }
-
     function onOverlayControl(target){
         return !!(overlay && overlay.contains(target) && target.closest('h1, a, button'));
     }
 
     function eventHandler(e){
-        if(e.type === 'resize') rezoom();
-
         if(e.type === 'keydown'){
             // Shortcut: no modifier, not while typing
             var modifiers = e.ctrlKey || e.shiftKey || e.altKey || e.metaKey;
             var typing = e.target.closest && e.target.closest('input:not([type=button]), textarea, select, [contenteditable]');
             if(e.keyCode == settings.shortcut && !modifiers && !e.repeat && !typing){
                 birdview.toggle();
-            }else if(scrolling_keys[e.keyCode]){
+            }else if(e.key === 'Escape' && scaled){
                 exitBirdview();
             }
         }
@@ -749,31 +773,12 @@
         if(e.type === 'click' && e.timeStamp < turned_on_at) return;
 
         if(e.type === 'click'){
-            if(scaled && !onOverlayControl(e.target)){
-                tapInBirdview(e.target, e.clientX, e.clientY);
-            }else if(e.target.closest('.birdview_toggle')){
+            if(e.target.closest('.birdview_toggle')){
                 birdview.toggle();
-            }else if(scaled){
-                tapInBirdview(e.target, e.clientX, e.clientY);
+            }else if(scaled && !onOverlayControl(e.target)){
+                // Dive: the point clicked lands in the middle of the window
+                exitBirdview(e.clientY);
             }
-        }
-
-        if(e.type === 'scroll'){
-            if(scaled) keepPageInView();
-        }
-
-        // Scrolling by hand turns Birdview off
-        if(e.type === 'wheel'){
-            var now = performance.now();
-            var new_gesture = now - wheel_gesture.last >= 150;
-            wheel_gesture.last = now;
-            if(new_gesture) wheel_gesture.began_before_birdview = false;
-            // An earlier gesture's momentum doesn't turn Birdview off, see blockMomentum
-            if(!wheel_gesture.began_before_birdview) exitBirdview();
-        }
-
-        if(e.type === 'mousedown' && e.button === 1){
-            exitBirdview();
         }
 
         if(e.type === 'touchstart'){
@@ -803,22 +808,20 @@
 
         // Tap: dive, and cancel the click that follows
         if(e.type === 'touchend' && scaled && touch.began >= turned_on_at && !touch.moved && touch.count === 1 && e.changedTouches.length === 1){
-            if(tapInBirdview(e.target, touch.startX, touch.startY)) e.preventDefault();
+            if(!onOverlayControl(e.target) && !e.target.closest('.birdview_toggle')){
+                e.preventDefault();
+                exitBirdview(touch.startY);
+            }
         }
 
         if(e.type === 'touchmove'){
-            // One finger: dive and keep scrolling
-            if(scaled && touch.began >= turned_on_at && e.touches.length === 1 && touch.count === 1 && !touch.moved){
-                touch.moved = true;
-                if(!isPartOfLink(e.target) && !onOverlayControl(e.target)) dive(touch.startX, touch.startY);
-                return;
-            }
+            // One finger scrolls, the map as much as the page
             touch.moved = true;
 
-            // Pinch in: only from 1:1
+            // Pinches: only from 1:1
             if(touch.zoomed || !atNativeScale()) return;
 
-            // Direction is set after 4px and kept. Pinch out stays native
+            // Direction is set after 4px and kept
             if(e.touches.length === 2 && touch.count === 2){
                 var currentSpan = distanceBetween({
                     x: e.touches[1].clientX,
@@ -830,12 +833,13 @@
                 var change = currentSpan - touch.startSpan;
                 if(!touch.pinch && Math.abs(change) > 4) touch.pinch = change < 0 ? 'in' : 'out';
 
-                // Past 30px: pinch in turns on, pinch out dives
+                // Past 30px: pinch in turns on, pinch out dives. A pinch out on the page stays native
                 if(touch.pinch === 'in'){
                     e.preventDefault();
                     if(change < -30) enterBirdview();
-                }else if(touch.pinch === 'out' && change > 30){
-                    dive((e.touches[0].clientX + e.touches[1].clientX) * 0.5, (e.touches[0].clientY + e.touches[1].clientY) * 0.5);
+                }else if(touch.pinch === 'out' && scaled){
+                    e.preventDefault();
+                    if(change > 30) exitBirdview((e.touches[0].clientY + e.touches[1].clientY) * 0.5);
                 }
             }
         }
@@ -874,9 +878,6 @@
 
         document.addEventListener('keydown', eventHandler, false);
         document.addEventListener('click', eventHandler, false);
-        document.addEventListener('wheel', eventHandler, {passive: true});
-        document.addEventListener('scroll', eventHandler, false);
-        document.addEventListener('mousedown', eventHandler, false);
     };
 
     ////////////////////////////////////////////////////////////////////////
@@ -891,6 +892,7 @@
         scaled = false;
         away = false;
         body.inert = false;
+        layOutPage();
         removeZoom();
         removeFades();
         removeInterface();
@@ -903,9 +905,6 @@
 
         document.removeEventListener('keydown', eventHandler, false);
         document.removeEventListener('click', eventHandler, false);
-        document.removeEventListener('wheel', eventHandler, {passive: true});
-        document.removeEventListener('scroll', eventHandler, false);
-        document.removeEventListener('mousedown', eventHandler, false);
 
         settings = null;
     };
