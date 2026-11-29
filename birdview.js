@@ -118,7 +118,7 @@
         button_text: 'Zoom Out',  // text of the button
         adaptive_button: true,    // light button over dark content
         overlay: true,            // show the overlay and its controls
-        overlay_transition: 0.3,  // overlay and titles fade, in seconds
+        overlay_transition: 0.3,  // overlay fade, in seconds
         margin: 8,                // space around the overlay, in pixels
         stiffness: 300,           // zoom spring: higher is faster, 0 turns the animation off
         origin_X: 50,             // map position: 0 left, 50 center, 100 right
@@ -221,14 +221,25 @@
         }
         overlay.classList.toggle('birdview_on_dark', darkPage());
         overlay.classList.remove('fading');
-        overlay.classList.add('show');
+        overlay.classList.add('show', 'held');
         overlay.replaceChildren();
 
         var header = document.createElement('div');
         header.className = 'birdview_header';
-        var h1 = document.createElement('h1');
-        h1.innerText = 'Birdview';
-        header.appendChild(h1);
+        var crumbs = document.createElement('div');
+        crumbs.className = 'birdview_crumbs';
+        var home = document.createElement('a');
+        home.href = '/';
+        home.innerText = 'Home';
+        crumbs.appendChild(home);
+        if(location.pathname != '/'){
+            crumbs.appendChild(document.createTextNode('/'));
+            var here = document.createElement('a');
+            here.href = window.location.href;
+            here.innerText = document.title;
+            crumbs.appendChild(here);
+        }
+        header.appendChild(crumbs);
         var close = document.createElement('button');
         close.type = 'button';
         close.innerText = 'X';
@@ -236,29 +247,31 @@
         header.appendChild(close);
         overlay.appendChild(header);
 
-        var home = document.createElement('a');
-        home.href = '/';
-        home.innerText = 'Home';
-        overlay.appendChild(home);
-        if(location.pathname != '/'){
-            overlay.appendChild(document.createTextNode('/'));
-            var here = document.createElement('a');
-            here.href = window.location.href;
-            here.innerText = document.title;
-            overlay.appendChild(here);
-        }
-
-        // A mouse or trackpad means a keyboard is likely, so the shortcut wins on hybrid devices
-        var help = document.createElement('span');
-        if(matchMedia('(any-hover: hover) and (any-pointer: fine)').matches){
-            help.innerText = String.fromCharCode(settings.shortcut) + ' to toggle';
-            overlay.appendChild(help);
+        // Until the shortcut or a pinch is used once. A mouse or trackpad means a keyboard is likely, so the shortcut wins on hybrid devices
+        var hint = '';
+        if(learned()){
+            // Nothing to teach
+        }else if(matchMedia('(any-hover: hover) and (any-pointer: fine)').matches){
+            hint = String.fromCharCode(settings.shortcut) + ' to toggle';
         }else if(settings.touch && matchMedia('(any-pointer: coarse)').matches){
-            help.innerText = 'Pinch to toggle';
+            hint = 'Pinch to toggle';
+        }
+        if(hint){
+            var help = document.createElement('span');
+            help.innerText = hint;
             overlay.appendChild(help);
         }
 
         showEdges();
+    }
+
+    // Storage can be blocked, then the hint always shows
+    function learned(){
+        try{ return localStorage.getItem('birdview_learned') === '1'; }catch(error){ return false; }
+    }
+
+    function learn(){
+        try{ localStorage.setItem('birdview_learned', '1'); }catch(error){}
     }
 
     function fadeOverlay(){
@@ -331,48 +344,70 @@
 
     var titlesFrame = 0;
 
+    // At rest on the map
     function showTitles(){
         titlesFrame = 0;
-        if(!settings.titles || layout !== 'map') return;
+        if(scaled && layout === 'map') flyTitles([]);
+    }
+
+    // Placed for where the zoom ends, then moved along its path, so they come and go with the map's left edge.
+    // Measured before the zoom starts, with the <body> at spring.now.
+    // In flight, only the titles that cross the window: one layer each. The rest appear when it lands
+    function flyTitles(path){
+        var flights = [];
+        if(!settings.titles || layout !== 'map') return flights;
         if(!titles){
             titles = document.createElement('div');
             titles.id = 'birdview_auto_generated_titles';
             titles.setAttribute('aria-hidden', 'true');
-            titles.style.setProperty('--birdview-fade', settings.overlay_transition + 's');
             html.appendChild(titles);
         }
         titles.replaceChildren();
-        titles.classList.remove('fading');
         titles.classList.toggle('birdview_on_dark', darkPage());
         // From inside the overlay to 8px from the map's left edge
         var gap = settings.margin + 12;
-        var width = page.left + spring.now.x - 8 - gap;
-        if(width < 24) return;
+        var width = page.left + map.x - 8 - gap;
+        if(width < 24) return flights;
+        var now = spring.now;
+        var end = path.length ? spring.target : now;
+        var frame = body.getBoundingClientRect();
+        var left = frame.left + window.scrollX + end.x - now.x - 8 - width;
+        var top = frame.top + window.scrollY + end.y - now.y;
+        var first = path[0];
+        var last = path[path.length - 1];
+        var view_top = window.scrollY - 100;
+        var view_bottom = window.scrollY + windowSize().height + 100;
         var marked = body.querySelectorAll('[data-birdview-title]');
         for(var i = 0; i < marked.length; i++){
             var text = marked[i].getAttribute('data-birdview-title');
             if(!text || !marked[i].getClientRects().length) continue;
+            // Down the <body>, unscaled
+            var down = (marked[i].getBoundingClientRect().top - frame.top) / now.scale;
+            if(path.length > 1){
+                var from = top + first.y - end.y + first.scale * down;
+                var to = top + last.y - end.y + last.scale * down;
+                if(Math.max(from, to) < view_top || Math.min(from, to) > view_bottom) continue;
+            }
             var title = document.createElement('div');
             title.className = 'birdview_title';
             title.textContent = text;
-            title.style.top = (marked[i].getBoundingClientRect().top + window.scrollY) + 'px';
-            title.style.left = gap + 'px';
+            title.style.top = (top + end.scale * down) + 'px';
+            title.style.left = left + 'px';
             title.style.width = width + 'px';
             titles.appendChild(title);
+            if(path.length < 2) continue;
+            var keyframes = path.map(function(point){
+                return { transform: 'translate(' + (point.x - end.x) + 'px, ' + (point.y - end.y + (point.scale - end.scale) * down) + 'px)' };
+            });
+            flights.push(title.animate(keyframes, { duration: (path.length - 1) / 60 * 1000, easing: 'linear' }));
         }
-        titles.style.height = html.scrollHeight + 'px';
-        titles.offsetHeight;
-        titles.classList.add('show');
+        // The document's height once the zoom ends, set by setLayout
+        titles.style.height = html.style.height;
+        return flights;
     }
 
     function scheduleTitles(){
         if(!titlesFrame) titlesFrame = requestAnimationFrame(showTitles);
-    }
-
-    function fadeTitles(){
-        cancelAnimationFrame(titlesFrame);
-        titlesFrame = 0;
-        if(titles) titles.classList.add('fading');
     }
 
     function removeTitles(){
@@ -573,24 +608,33 @@
         }
         if(path.length < 2) return land();
         path[path.length - 1] = copy(spring.target);
+        var follow = flyTitles(path);
         body.style.transformOrigin = '0 0';
         body.style.transition = 'none';
         body.style.transform = transformOf(spring.target);
         var zoom = body.animate(path.map(function(point){ return { transform: transformOf(point) }; }), { duration: (path.length - 1) / 60 * 1000, easing: 'linear' });
-        spring.animations = [zoom];
+        spring.animations = [zoom].concat(follow);
         spring.started = zoom;
         zoom.onfinish = function(){
             if(spring.started === zoom) land();
         };
         // See wait_first_frame
-        if(!wait_first_frame) return;
-        zoom.pause();
+        if(!wait_first_frame) return releaseOverlay();
+        var together = spring.animations.slice();
+        together.forEach(function(animation){ animation.pause(); });
         spring.frame = requestAnimationFrame(function(){
             spring.frame = requestAnimationFrame(function(){
                 spring.frame = 0;
-                if(spring.started === zoom) zoom.play();
+                if(spring.started !== zoom) return;
+                together.forEach(function(animation){ animation.play(); });
+                releaseOverlay();
             });
         });
+    }
+
+    // The overlay fades in once the zoom moves
+    function releaseOverlay(){
+        if(overlay) overlay.classList.remove('held');
     }
 
     function sync(){
@@ -621,6 +665,7 @@
         stopSpring();
         spring.speed = { scale: 0, x: 0, y: 0 };
         spring.now = copy(spring.target);
+        releaseOverlay();
         if(scaled){
             render();
             showTitles();
@@ -685,7 +730,6 @@
         scaled = false;
         holdFocus(false);
         unwatch();
-        fadeTitles();
         fadeOverlay();
         var unmoved = screen_Y === undefined && Math.abs(window.scrollY - origin.map) < 1;
         var height = setLayout('map', pageHeight());
@@ -761,7 +805,7 @@
     ////////////////////////////////////////////////////////////////////////
 
     function onOverlayControl(target){
-        return !!(overlay && overlay.contains(target) && target.closest('h1, a, button'));
+        return !!(overlay && overlay.contains(target) && target.closest('a, button'));
     }
 
     function eventHandler(e){
@@ -769,6 +813,7 @@
             var modifiers = e.ctrlKey || e.shiftKey || e.altKey || e.metaKey;
             var typing = e.target.closest && e.target.closest('input:not([type=button]), textarea, select, [contenteditable]');
             if(e.keyCode == settings.shortcut && !modifiers && !e.repeat && !typing){
+                learn();
                 birdview.toggle();
             }else if(e.key === 'Escape' && scaled){
                 exitBirdview();
@@ -834,7 +879,10 @@
                 if(!touch.pinch && Math.abs(change) > 4) touch.pinch = change < 0 ? 'in' : 'out';
                 if(touch.pinch === 'in'){
                     e.preventDefault();
-                    if(change < -30) enterBirdview();
+                    if(change < -30 && !scaled){
+                        learn();
+                        enterBirdview();
+                    }
                 }else if(touch.pinch === 'out' && scaled){
                     e.preventDefault();
                     if(change > 30) exitBirdview((e.touches[0].clientY + e.touches[1].clientY) * 0.5);

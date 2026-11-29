@@ -143,6 +143,12 @@
     touch-action: pan-x pan-y;
 }
 
+/* Until the zoom moves, see releaseOverlay in birdview.js */
+#birdview_auto_generated_overlay.show.held{
+    opacity: 0;
+    transition: none;
+}
+
 /* Fading out: the background fades, not the opacity, which Safari can flash */
 #birdview_auto_generated_overlay.show.fading{
     visibility: hidden;
@@ -157,7 +163,6 @@
     background: rgba(0, 0, 0, var(--birdview-dark-darkness, 0.4));
 }
 
-#birdview_auto_generated_overlay.birdview_on_dark h1,
 #birdview_auto_generated_overlay.birdview_on_dark span{
     color: #fff;
 }
@@ -168,7 +173,7 @@
 
 /*
 *
-* Overlay title
+* Header
 *
 */
 #birdview_auto_generated_overlay .birdview_header{
@@ -176,23 +181,6 @@
     align-items: center;
     justify-content: space-between;
     margin: var(--birdview-inset) 0 4px var(--birdview-inset);
-}
-
-#birdview_auto_generated_overlay h1{
-    margin: 0;
-    padding: 0;
-    text-align: left;
-    white-space: nowrap;
-    color: #000;
-    font-weight: 500;
-    font-size: 48px;
-    line-height: 1;
-    /* Trims the box to the capitals, so the cross centers on them */
-    text-box: trim-both cap alphabetic;
-}
-
-#birdview_auto_generated_overlay.zooming h1{
-    color: #01d1fb;
 }
 
 /*
@@ -217,9 +205,15 @@
     border: none;
 }
 
-/* Aligned with the title */
+#birdview_auto_generated_overlay .birdview_crumbs{
+    flex: 1;
+    min-width: 0;
+    white-space: nowrap;
+}
+
+/* The text aligned with the overlay's inset */
 #birdview_auto_generated_overlay a:first-of-type{
-    margin-left: calc(var(--birdview-inset) - 4px);
+    margin-left: -4px;
 }
 
 @media (hover: hover){
@@ -295,10 +289,6 @@
         --birdview-cross: 24px;
     }
 
-    #birdview_auto_generated_overlay h1{
-        font-size: 32px;
-    }
-
     #birdview_auto_generated_overlay a{
         max-width: 25%;
         font-size: 16px;
@@ -319,17 +309,6 @@
     width: 100%;
     pointer-events: none;
     z-index: 1001;
-    opacity: 0;
-}
-
-#birdview_auto_generated_titles.show{
-    opacity: 1;
-    transition: opacity var(--birdview-fade, 0.3s) ease;
-}
-
-#birdview_auto_generated_titles.show.fading{
-    opacity: 0;
-    transition-duration: 0.15s;
 }
 
 /* Beside the map at its section's height, against the map's left edge, wrapping when long */
