@@ -176,11 +176,13 @@
 * Header
 *
 */
+/* As tall as the cross, which sits at the inset */
 #birdview_auto_generated_overlay .birdview_header{
     display: flex;
     align-items: center;
-    justify-content: space-between;
-    margin: var(--birdview-inset) 0 4px var(--birdview-inset);
+    gap: 8px;
+    height: calc(var(--birdview-cross) * 13 / 16);
+    margin: var(--birdview-inset) 0 0 var(--birdview-inset);
 }
 
 /*
@@ -191,7 +193,7 @@
 #birdview_auto_generated_overlay a{
     display: inline-block;
     vertical-align: top;
-    max-width: 33%;
+    min-width: 0;
     padding: 2px 4px;
     text-align: left;
     white-space: nowrap;
@@ -206,13 +208,16 @@
 }
 
 #birdview_auto_generated_overlay .birdview_crumbs{
-    flex: 1;
+    display: flex;
+    align-items: baseline;
     min-width: 0;
+    max-width: calc(var(--birdview-map-left, 100%) - var(--birdview-inset) - 8px);
     white-space: nowrap;
 }
 
-/* The text aligned with the overlay's inset */
+/* Home, whole, with its text aligned with the overlay's inset. Only the page's title shortens */
 #birdview_auto_generated_overlay a:first-of-type{
+    flex: none;
     margin-left: -4px;
 }
 
@@ -237,7 +242,7 @@
     flex: none;
     width: 60px;
     height: 60px;
-    margin: -30px max(0px, var(--birdview-inset) - (60px - var(--birdview-cross) * 13 / 16) / 2) -30px 0;
+    margin: -30px max(0px, var(--birdview-inset) - (60px - var(--birdview-cross) * 13 / 16) / 2) -30px auto;
     padding: 0;
     color: transparent;
     border: none;
@@ -262,15 +267,17 @@
 
 /*
 *
-* Help message
+* Hint
 *
 */
+/* Left of the map. Not fixed, so Safari doesn't tint its toolbar with it */
 #birdview_auto_generated_overlay span{
-    /* Not fixed, so Safari doesn't tint its toolbar with it */
     position: absolute;
     left: 0;
     bottom: 0;
+    max-width: calc(var(--birdview-map-left, 100%) - 8px);
     padding: var(--birdview-inset);
+    box-sizing: border-box;
     text-align: left;
     color: #000;
     font-weight: 400;
@@ -290,7 +297,6 @@
     }
 
     #birdview_auto_generated_overlay a{
-        max-width: 25%;
         font-size: 16px;
     }
 }

@@ -226,20 +226,23 @@
 
         var header = document.createElement('div');
         header.className = 'birdview_header';
-        var crumbs = document.createElement('div');
-        crumbs.className = 'birdview_crumbs';
-        var home = document.createElement('a');
-        home.href = '/';
-        home.innerText = 'Home';
-        crumbs.appendChild(home);
+
+        // Away from Home only
         if(location.pathname != '/'){
+            var crumbs = document.createElement('div');
+            crumbs.className = 'birdview_crumbs';
+            var home = document.createElement('a');
+            home.href = '/';
+            home.innerText = 'Home';
+            crumbs.appendChild(home);
             crumbs.appendChild(document.createTextNode('/'));
             var here = document.createElement('a');
             here.href = window.location.href;
             here.innerText = document.title;
             crumbs.appendChild(here);
+            header.appendChild(crumbs);
         }
-        header.appendChild(crumbs);
+
         var close = document.createElement('button');
         close.type = 'button';
         close.innerText = 'X';
@@ -312,15 +315,16 @@
 
     // Beside the map's right edge, at the overlay's top and bottom. Hidden when the whole page fits
     function showEdges(){
-        if(!settings.jump_buttons) return;
-        ['top', 'end'].forEach(function(where){
-            var jump = document.createElement('button');
-            jump.type = 'button';
-            jump.className = 'birdview_jump birdview_jump_' + where;
-            jump.setAttribute('data-birdview-edge', where);
-            jump.setAttribute('aria-label', where === 'top' ? 'Top of the page' : 'End of the page');
-            overlay.appendChild(jump);
-        });
+        if(settings.jump_buttons){
+            ['top', 'end'].forEach(function(where){
+                var jump = document.createElement('button');
+                jump.type = 'button';
+                jump.className = 'birdview_jump birdview_jump_' + where;
+                jump.setAttribute('data-birdview-edge', where);
+                jump.setAttribute('aria-label', where === 'top' ? 'Top of the page' : 'End of the page');
+                overlay.appendChild(jump);
+            });
+        }
         placeEdges();
     }
 
@@ -329,6 +333,7 @@
         var width = page.offsetWidth * map.scale;
         var right = (html.clientWidth - width) * settings.origin_X / 100 + width - settings.margin;
         overlay.style.setProperty('--birdview-map-right', right + 'px');
+        overlay.style.setProperty('--birdview-map-left', (right - width) + 'px');
         overlay.classList.toggle('birdview_fits', map.scale > settings.zoom);
     }
 
