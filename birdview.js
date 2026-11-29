@@ -125,6 +125,7 @@
         zoom: 0.20,               // smallest map scale: lower shows more of the page
         titles: true,             // titles beside the map, from data-birdview-title
         fade_fixed: true,         // fade out fixed elements while on
+        jump_buttons: true,       // buttons to the page's top and end
         callback_start: null,     // called when Birdview turns on
         callback_end: null,       // called when the page is back at full size
         touch: true               // pinch and tap gestures
@@ -247,12 +248,17 @@
             overlay.appendChild(here);
         }
 
-        // Keyboards only
-        if(matchMedia('(hover: hover) and (pointer: fine)').matches){
-            var help = document.createElement('span');
+        // A mouse or trackpad means a keyboard is likely, so the shortcut wins on hybrid devices
+        var help = document.createElement('span');
+        if(matchMedia('(any-hover: hover) and (any-pointer: fine)').matches){
             help.innerText = String.fromCharCode(settings.shortcut) + ' to toggle';
             overlay.appendChild(help);
+        }else if(settings.touch && matchMedia('(any-pointer: coarse)').matches){
+            help.innerText = 'Pinch to toggle';
+            overlay.appendChild(help);
         }
+
+        showEdges();
     }
 
     function fadeOverlay(){
@@ -283,6 +289,38 @@
         removeTitles();
         button = null;
         overlay = null;
+    }
+
+    ////////////////////////////////////////////////////////////////////////
+    //
+    // Top and end buttons
+    //
+    ////////////////////////////////////////////////////////////////////////
+
+    // Beside the map's right edge, at the overlay's top and bottom. Hidden when the whole page fits
+    function showEdges(){
+        if(!settings.jump_buttons) return;
+        ['top', 'end'].forEach(function(where){
+            var jump = document.createElement('button');
+            jump.type = 'button';
+            jump.className = 'birdview_jump birdview_jump_' + where;
+            jump.setAttribute('data-birdview-edge', where);
+            jump.setAttribute('aria-label', where === 'top' ? 'Top of the page' : 'End of the page');
+            overlay.appendChild(jump);
+        });
+        placeEdges();
+    }
+
+    function placeEdges(){
+        if(!overlay || !map) return;
+        var width = page.offsetWidth * map.scale;
+        var right = (html.clientWidth - width) * settings.origin_X / 100 + width - settings.margin;
+        overlay.style.setProperty('--birdview-map-right', right + 'px');
+        overlay.classList.toggle('birdview_fits', map.scale > settings.zoom);
+    }
+
+    function jumpTo(where){
+        exitBirdview(undefined, where === 'top' ? 0 : Infinity);
     }
 
     ////////////////////////////////////////////////////////////////////////
@@ -637,8 +675,9 @@
     }
 
     // The point at screen_Y stays under it while the page grows around it.
-    // Without one: back where the page was if the map didn't move, else the middle of the window
-    function exitBirdview(screen_Y){
+    // Without one: back where the page was if the map didn't move, else the middle of the window.
+    // scroll_Y lands at that scroll instead
+    function exitBirdview(screen_Y, scroll_Y){
         if(!scaled) return;
         sync();
         var anchor = screen_Y === undefined ? windowSize().height / 2 : screen_Y;
@@ -650,7 +689,8 @@
         fadeOverlay();
         var unmoved = screen_Y === undefined && Math.abs(window.scrollY - origin.map) < 1;
         var height = setLayout('map', pageHeight());
-        scrollAndHold(unmoved ? origin.page : clampScroll(page.top + point - anchor, height));
+        if(scroll_Y !== undefined) scrollAndHold(clampScroll(scroll_Y, height));
+        else scrollAndHold(unmoved ? origin.page : clampScroll(page.top + point - anchor, height));
         fly({ scale: 1, x: 0, y: 0 });
     }
 
@@ -710,6 +750,7 @@
         var height = mapHeight();
         html.style.height = Math.ceil(height) + 'px';
         window.scrollTo(window.scrollX, clampScroll(page.top + map.y + map.scale * point - middle, height));
+        placeEdges();
         scheduleTitles();
     }
 
@@ -738,8 +779,11 @@
         if(e.type === 'click' && e.timeStamp < turned_on_at) return;
 
         if(e.type === 'click'){
+            var zone = e.target.closest && e.target.closest('[data-birdview-edge]');
             if(e.target.closest('.birdview_toggle')){
                 birdview.toggle();
+            }else if(zone && scaled){
+                jumpTo(zone.getAttribute('data-birdview-edge'));
             }else if(scaled && !onOverlayControl(e.target)){
                 exitBirdview(e.clientY);
             }
@@ -767,7 +811,7 @@
 
         // Tap: dive, and cancel the click that follows
         if(e.type === 'touchend' && scaled && touch.began >= turned_on_at && !touch.moved && touch.count === 1 && e.changedTouches.length === 1){
-            if(!onOverlayControl(e.target) && !e.target.closest('.birdview_toggle')){
+            if(!onOverlayControl(e.target) && !e.target.closest('.birdview_toggle, [data-birdview-edge]')){
                 e.preventDefault();
                 exitBirdview(touch.startY);
             }

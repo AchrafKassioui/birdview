@@ -239,7 +239,7 @@
 *
 */
 /* A 60px target. The cross's lines fill 13/16 of its width */
-#birdview_auto_generated_overlay button{
+#birdview_auto_generated_overlay .birdview_header button{
     flex: none;
     width: 60px;
     height: 60px;
@@ -256,12 +256,12 @@
     cursor: pointer;
 }
 
-#birdview_auto_generated_overlay button:active{
+#birdview_auto_generated_overlay .birdview_header button:active{
     background: #01d1fb;
 }
 
 @media (hover: hover){
-    #birdview_auto_generated_overlay button:hover{
+    #birdview_auto_generated_overlay .birdview_header button:hover{
         background: #01d1fb;
     }
 }
@@ -349,4 +349,50 @@
 
 #birdview_auto_generated_titles.birdview_on_dark .birdview_title{
     color: #fff;
+}
+
+/****************************************************
+*
+* Top and end buttons
+*
+****************************************************/
+
+#birdview_auto_generated_overlay .birdview_jump{
+    position: absolute;
+    left: calc(var(--birdview-map-right) + 8px);
+    width: 44px;
+    height: 44px;
+    margin: 0;
+    padding: 0;
+    border: none;
+    -webkit-appearance: none;
+    appearance: none;
+    background: #000;
+    -webkit-mask: no-repeat center / 24px url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M5 3.5h14M12 21V8.5M6.5 14l5.5-5.5 5.5 5.5'/%3E%3C/svg%3E");
+    mask: no-repeat center / 24px url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M5 3.5h14M12 21V8.5M6.5 14l5.5-5.5 5.5 5.5'/%3E%3C/svg%3E");
+    cursor: pointer;
+}
+
+#birdview_auto_generated_overlay.birdview_fits .birdview_jump{
+    display: none;
+}
+
+#birdview_auto_generated_overlay .birdview_jump_top{
+    top: 0;
+}
+
+/* The same arrow, upside down */
+#birdview_auto_generated_overlay .birdview_jump_end{
+    bottom: 0;
+    transform: scaleY(-1);
+}
+
+#birdview_auto_generated_overlay .birdview_jump:active{
+    background: #01d1fb;
+}
+
+@media (hover: hover){
+    #birdview_auto_generated_overlay .birdview_jump:hover{
+        background: #01d1fb;
+    }
 }
