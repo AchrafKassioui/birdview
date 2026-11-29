@@ -158,7 +158,8 @@ img{border-style: none;} /* Removes borders around images on Internet Explorer *
     vector-effect: non-scaling-stroke;
 }
 
-.birdview_hint .tall{
+.birdview_hint .tall,
+.birdview_hint .short{
     display: none;
 }
 
@@ -477,7 +478,9 @@ strong{
 *************************************************************************************/
 
 @media screen and (max-width: 1023px){
+    /* Less sky between the tagline and the platform */
     #title{
+        padding-bottom: 15em;
         font-size: 13px;
         background-size: 800px 300px;
     }
@@ -537,13 +540,36 @@ strong{
     }
 }
 
-@media screen and (max-width: 540px){
-    .birdview_hint{
-        right: 7px;
-        width: 100px;
-        height: 210px;
+@media screen and (max-width: 700px){
+    /* Room above the title for the button and the hint */
+    #title{
+        padding-top: 64px;
     }
 
+    /* Left of the button, pointing at it */
+    .birdview_hint{
+        top: 10px;
+        right: 104px;
+        width: 56px;
+        height: 28px;
+    }
+
+    .birdview_hint .tall{
+        display: none;
+    }
+
+    .birdview_hint .short{
+        display: block;
+    }
+
+    /* "it" ends where the arrow starts */
+    .birdview_hint span{
+        right: calc(100% + 2px);
+        bottom: -6px;
+    }
+}
+
+@media screen and (max-width: 540px){
     #features div{
         margin: auto;
     }
