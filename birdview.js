@@ -386,16 +386,18 @@
         return range > 0 ? Math.min(1, Math.max(0, page_scroll / range)) : 0;
     }
 
-    function placeFrame(progress){
+    // geometry: measured once by a drag, so moves don't measure the page again
+    function placeFrame(progress, geometry){
         if(!overlay || layout !== 'map' || !scaled || !map) return;
-        var geometry = frameGeometry();
+        geometry = geometry || frameGeometry();
         var frame = overlay.querySelector('.birdview_frame');
         if(!frame) return;
         // The CSS scroll animation moves the frame, except while zooming or dragging
         var placed = typeof progress === 'number' || !scroll_timeline || !map_still;
         if(placed) frame.style.setProperty('transform', 'translateY(' + ((typeof progress === 'number' ? progress : geometry.progress) * geometry.travel) + 'px)', 'important');
         else frame.style.removeProperty('transform');
-        overlay.style.setProperty('--birdview-frame-height', geometry.height + 'px');
+        var height = geometry.height + 'px';
+        if(overlay.style.getPropertyValue('--birdview-frame-height') !== height) overlay.style.setProperty('--birdview-frame-height', height);
     }
 
     // The frame appears near the end of the zoom
@@ -440,17 +442,29 @@
         var moved = false;
         frame.setPointerCapture(e.pointerId);
         frame.classList.add('dragging');
-        placeFrame(geometry.progress);
+        placeFrame(geometry.progress, geometry);
         body.style.willChange = 'transform';
+        // The latest pointer position, applied once per screen refresh
+        var pointer_Y = start_Y;
+        var drag_frame = 0;
         function move(event){
             if(Math.abs(event.clientY - start_Y) > 3) moved = true;
-            var progress = Math.min(1, Math.max(0, geometry.progress + (event.clientY - start_Y) / geometry.travel));
+            pointer_Y = event.clientY;
+            if(!drag_frame) drag_frame = requestAnimationFrame(follow);
+        }
+        function follow(){
+            drag_frame = 0;
+            var progress = Math.min(1, Math.max(0, geometry.progress + (pointer_Y - start_Y) / geometry.travel));
             offset = progress * geometry.range - start_scroll;
             body.style.transform = transformOf({ scale: spring.now.scale, x: spring.now.x, y: spring.now.y - offset });
             if(titles) titles.style.transform = 'translateY(' + (-offset) + 'px)';
-            placeFrame(progress);
+            placeFrame(progress, geometry);
         }
         function release(event){
+            if(drag_frame){
+                cancelAnimationFrame(drag_frame);
+                follow();
+            }
             frame.classList.remove('dragging');
             frame.removeEventListener('pointermove', move, false);
             frame.removeEventListener('pointerup', release, false);
