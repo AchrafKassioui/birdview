@@ -81,8 +81,6 @@
             <p>You can try Birdview on various pages from this website:</p>
             <ul>
                 <li><a href="/">Homepage</a>: see all website's content in one glance</li>
-                <li><a href="/3d/">3D visualization</a>: browse a gallery of 3D renderings</li>
-                <li><a href="/blog/">Blog</a>: notes about technology &amp; art</li>
                 <li><a href="/the-plane-the-canyon-and-the-clouds/making-of/">Making of the plane, the canyon &amp; the clouds</a>: long form article with text and figures</li>
                 <li><a href="/birdview/web/">Birdviews of the web</a>: birdviews of various websites</li>
             </ul>
@@ -161,7 +159,6 @@ birdview.resume();</code></pre>
     zoom: 0.2,
     titles: true,
     jump_buttons: false,
-    image_sizes: true,
     fade_fixed: true,
     callback_start: function(){},
     callback_end: function(){},
@@ -224,12 +221,6 @@ birdview.resume();</code></pre>
                     <span>
                     <code>jump_buttons</code>: <i>Boolean</i><br>
                     Shows buttons to go to the top and the end of the page. Default value is <i>false</i>.
-                    </span>
-                </li>
-                <li>
-                    <span>
-                    <code>image_sizes</code>: <i>Boolean</i><br>
-                    While zoomed out, images with a <code>srcset</code> that haven't loaded yet load the smallest file that fits the zoom. Default value is <i>true</i>.
                     </span>
                 </li>
                 <li>

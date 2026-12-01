@@ -1,7 +1,7 @@
 ////////////////////////////////////////////////////////////////////////
 //
 // Birdview.js
-// 3.1
+// 3.0
 // Current version: 1 Dec 2026
 // First version: 20 May 2017
 //
@@ -116,7 +116,6 @@
         zoom: 0.20,               // smallest map scale: lower shows more of the page
         titles: true,             // titles beside the map, from data-birdview-title
         jump_buttons: false,      // buttons to the page's top and end
-        image_sizes: true,        // unloaded images pick a smaller srcset file while on
         fade_fixed: true,         // fade out fixed elements while on
         callback_start: null,     // called when Birdview turns on
         callback_end: null,       // called when the page is back at full size
@@ -823,53 +822,10 @@
             hideOverlay();
             removeTitles();
             fadeFixedElements(false);
-            restoreImageSizes();
             active = false;
             html.classList.remove('birdview_on');
             if(settings.callback_end) settings.callback_end();
         }
-    }
-
-    ////////////////////////////////////////////////////////////////////////
-    //
-    // Image sizes: unloaded images pick a smaller srcset file while on
-    //
-    ////////////////////////////////////////////////////////////////////////
-
-    var original_sizes = new Map();
-    var sizes_restorer = 'IntersectionObserver' in window ? new IntersectionObserver(restoreNearSizes, { rootMargin: '100% 0px' }) : null;
-
-    function fitImageSizes(){
-        if(!settings.image_sizes || !sizes_restorer) return;
-        sizes_restorer.disconnect();
-        document.querySelectorAll('img[srcset]').forEach(function(image){
-            if(image.complete || !image.offsetWidth) return;
-            if(!original_sizes.has(image)) original_sizes.set(image, image.getAttribute('sizes'));
-            image.sizes = Math.ceil(image.offsetWidth * map.scale) + 'px';
-        });
-    }
-
-    // Images that weren't loaded are restored now. Images that were loaded small are restored to their actual size with an intersection observer
-    function restoreImageSizes(){
-        original_sizes.forEach(function(sizes, image){
-            if(image.complete) sizes_restorer.observe(image);
-            else restoreSizes(image);
-        });
-    }
-
-    function restoreSizes(image){
-        var sizes = original_sizes.get(image);
-        if(sizes === null) image.removeAttribute('sizes');
-        else image.setAttribute('sizes', sizes);
-        original_sizes.delete(image);
-    }
-
-    function restoreNearSizes(entries){
-        entries.forEach(function(entry){
-            if(!entry.isIntersecting) return;
-            restoreSizes(entry.target);
-            sizes_restorer.unobserve(entry.target);
-        });
     }
 
     ////////////////////////////////////////////////////////////////////////
@@ -902,7 +858,6 @@
         scaled = true;
         turned_on_at = performance.now();
         map = mapZoom();
-        fitImageSizes();
         var height = setLayout('map', mapHeight());
         frame_visible = smallestWindowHeight();
         if(frameShown()) scrollAndHold(clampScroll(progressAt(origin.page) * (height - windowSize().height), height));

@@ -16,10 +16,6 @@ Visit [**achrafkassioui.com/birdview**](https://www.achrafkassioui.com/birdview/
 
 ## Change Log
 
-### 3.1
-
-- New `image_sizes` setting. When zoomed out, Birdview traverses all `img` elements with a `srcset` that haven't loaded yet, and changes their `sizes` attribute to best fit the current zoom. So when you scroll the minimap, smaller images listed in `srcset` are loaded instead. When Birdview ends, the original sizes are written back: at once for images that didn't load, and as each one comes near the window for those that loaded a smaller file.
-
 ### 3.0
 
 Major new version: Birdview is now a minimap. When a page is long, fitting a zoomed-out version makes it too small and resource-heavy. Instead, Birdview zooms up only to a point, and the rest becomes scrollable and behaves like a code editor minimap.
