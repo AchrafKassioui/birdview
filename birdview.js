@@ -849,7 +849,7 @@
         });
     }
 
-    // Never loaded: restored now, since lazy loading still waits. Loaded small: restored when near, so full files load one by one
+    // Images that weren't loaded are restored now. Images that were loaded small are restored to their actual size with an intersection observer
     function restoreImageSizes(){
         original_sizes.forEach(function(sizes, image){
             if(image.complete) sizes_restorer.observe(image);
