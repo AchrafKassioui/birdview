@@ -392,7 +392,7 @@
         var geometry = frameGeometry();
         var frame = overlay.querySelector('.birdview_frame');
         if(!frame) return;
-        // CSS scroll timeline moves the frame, except while zooming or dragging
+        // The CSS scroll animation moves the frame, except while zooming or dragging
         var placed = typeof progress === 'number' || !scroll_timeline || !map_still;
         if(placed) frame.style.setProperty('transform', 'translateY(' + ((typeof progress === 'number' ? progress : geometry.progress) * geometry.travel) + 'px)', 'important');
         else frame.style.removeProperty('transform');
@@ -410,7 +410,7 @@
         }, duration * 0.4);
     }
 
-    // After the zoom, the CSS scroll timeline takes over moving the frame, once it has caught up with the script's position
+    // After the zoom, the CSS scroll animation takes over moving the frame, once it has caught up with the script's position
     function handToScroll(tries){
         tries = tries || 0;
         var frame = overlay && overlay.querySelector('.birdview_frame');
@@ -433,7 +433,7 @@
         var frame = e.currentTarget;
         var geometry = frameGeometry();
         var drawn = scroll_timeline && frame.getAnimations ? frame.getAnimations()[0] : null;
-        // The scroll timeline's position is out of date until the page scrolls
+        // The CSS scroll animation's position is out of date until the page scrolls
         if(drawn && drawn.effect && map_still) geometry.progress = drawn.effect.getComputedTiming().progress || 0;
         var start_Y = e.clientY;
         var start_scroll = window.scrollY;

@@ -304,8 +304,8 @@ birdview.resume();</code></pre>
             <ul>
                 <li>The page scrolls with the window, not inside its own scrolling container.</li>
                 <li>The content is inside the <code>body</code>, centered horizontally.</li>
-                <li>Elements with <code>position: fixed</code> don't stay fixed inside a transform. Birdview fades them out by default (<code>fade_fixed</code>).</li>
-                <li>Much more of the page is in view at once, so lazy images and videos start loading for all of it. Use the callbacks to pause that work.</li>
+                <li>Elements with <code>position: fixed</code> don't stay fixed inside a transform. Birdview fades them out by default (<code>fade_fixed</code>). See <a href="See: https://www.achrafkassioui.com/blog/position-fixed-and-css-transforms/">Position Fixed and CSS Transforms</a>.</li>
+                <li>When Birdview starts, much more of the page is in view at once, so lazy images and videos start loading. Use the callbacks to pause that work.</li>
                 <li>Birdview adds its overlay and titles to the <code>html</code> element, outside the <code>body</code>.</li>
             </ul>
             <p>Tested on:</p>

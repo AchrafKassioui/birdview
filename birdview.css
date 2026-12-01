@@ -435,7 +435,7 @@
     pointer-events: none;
 }
 
-/* Moved by the scroll timeline where supported */
+/* Moved by the CSS scroll animation where supported */
 @supports (animation-timeline: scroll()){
     #birdview_auto_generated_overlay .birdview_frame{
         animation: birdview_frame linear both;
