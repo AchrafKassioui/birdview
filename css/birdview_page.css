@@ -168,7 +168,6 @@ img{border-style: none;} /* Removes borders around images on Internet Explorer *
     color: #000;
 }
 
-/* Fades out over the first 80px of scroll, since the button stays and the arrow doesn't */
 @supports (animation-timeline: scroll()){
     .birdview_hint{
         animation: birdview_hint_fade linear both;

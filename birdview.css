@@ -1,8 +1,8 @@
 /*
 *
 * Birdview.css
-* 3.0.0
-* 28 Nov 2026
+* 3.0
+* 29 Nov 2026
 *
 * www.achrafkassioui.com/birdview/
 *
@@ -110,21 +110,22 @@
     visibility: hidden;
     position: fixed;
     /* The margin setting */
-    top: var(--birdview-margin, 8px);
-    right: var(--birdview-margin, 8px);
-    bottom: var(--birdview-margin, 8px);
-    left: var(--birdview-margin, 8px);
-    border-radius: min(var(--birdview-radius, 8px), var(--birdview-margin, 8px));
+    top: var(--birdview-margin);
+    right: var(--birdview-margin);
+    bottom: var(--birdview-margin);
+    left: var(--birdview-margin);
+    border-radius: min(8px, var(--birdview-margin));
     color: #000;
     font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Oxygen-Sans, Ubuntu, Cantarell, sans-serif;
     font-style: normal;
     font-size: 20px;
-    background: rgba(0, 0, 0, var(--birdview-darkness, 0.1));
+    background: rgba(0, 0, 0, 0.1);
     --birdview-inset: 16px;
     --birdview-cross: 32px;
     overflow: hidden;
     z-index: 1000;
     pointer-events: none;
+    -webkit-user-select: none;
     user-select: none;
     -moz-user-select: none;
     -webkit-tap-highlight-color: rgba(0, 0, 0, 0);
@@ -135,10 +136,14 @@
 #birdview_auto_generated_overlay.show{
     visibility: visible;
     opacity: 1;
-    transition: opacity var(--birdview-fade, 0.3s) ease;
+    transition: opacity var(--birdview-fade) ease;
     pointer-events: auto;
-    user-select: auto;
-    -moz-user-select: auto;
+    /* Nothing selects while dragging or tapping */
+    -webkit-user-select: none;
+    user-select: none;
+    -webkit-touch-callout: none;
+    /* For the frame's travel, see birdview_frame */
+    container-type: size;
     /* Scrolling yes, browser zoom no */
     touch-action: pan-x pan-y;
 }
@@ -154,29 +159,16 @@
     visibility: hidden;
     background: rgba(0, 0, 0, 0);
     pointer-events: none;
-    transition: background-color var(--birdview-fade, 0.3s) ease, visibility 0s linear var(--birdview-fade, 0.3s);
+    transition: background-color var(--birdview-fade) ease, visibility 0s linear var(--birdview-fade);
 }
 
 /* Over a dark page, see darkPage in birdview.js */
 #birdview_auto_generated_overlay.birdview_on_dark{
     color: #fff;
-    background: rgba(0, 0, 0, var(--birdview-dark-darkness, 0.4));
+    background: rgba(0, 0, 0, 0.4);
 }
 
-#birdview_auto_generated_overlay.birdview_on_dark span{
-    color: #fff;
-}
-
-#birdview_auto_generated_overlay.birdview_on_dark button{
-    background: #fff;
-}
-
-/*
-*
-* Header
-*
-*/
-/* As tall as the cross, which sits at the inset */
+/* Header */
 #birdview_auto_generated_overlay .birdview_header{
     display: flex;
     align-items: center;
@@ -211,11 +203,10 @@
     display: flex;
     align-items: baseline;
     min-width: 0;
-    max-width: calc(var(--birdview-map-left, 100%) - var(--birdview-inset) - 8px);
+    max-width: calc(var(--birdview-map-left) - var(--birdview-inset) - 8px);
     white-space: nowrap;
 }
 
-/* Home, whole, with its text aligned with the overlay's inset. Only the page's title shortens */
 #birdview_auto_generated_overlay a:first-of-type{
     flex: none;
     margin-left: -4px;
@@ -255,6 +246,10 @@
     cursor: pointer;
 }
 
+#birdview_auto_generated_overlay.birdview_on_dark .birdview_header button{
+    background: #fff;
+}
+
 #birdview_auto_generated_overlay .birdview_header button:active{
     background: #01d1fb;
 }
@@ -265,17 +260,12 @@
     }
 }
 
-/*
-*
-* Hint
-*
-*/
-/* Left of the map. Not fixed, so Safari doesn't tint its toolbar with it */
+/* Hint. Not fixed: Safari would tint its toolbar */
 #birdview_auto_generated_overlay span{
     position: absolute;
     left: 0;
     bottom: 0;
-    max-width: calc(var(--birdview-map-left, 100%) - 8px);
+    max-width: calc(var(--birdview-map-left) - 8px);
     padding: var(--birdview-inset);
     box-sizing: border-box;
     text-align: left;
@@ -283,6 +273,10 @@
     font-weight: 400;
     font-size: 16px;
     line-height: 1.4;
+}
+
+#birdview_auto_generated_overlay.birdview_on_dark span{
+    color: #fff;
 }
 
 /*
@@ -314,6 +308,8 @@
     left: 0;
     width: 100%;
     pointer-events: none;
+    -webkit-user-select: none;
+    user-select: none;
     z-index: 1001;
 }
 
@@ -358,10 +354,6 @@
     cursor: pointer;
 }
 
-#birdview_auto_generated_overlay.birdview_fits .birdview_jump{
-    display: none;
-}
-
 #birdview_auto_generated_overlay .birdview_jump_top{
     top: 0;
 }
@@ -372,6 +364,10 @@
     transform: scaleY(-1);
 }
 
+#birdview_auto_generated_overlay.birdview_on_dark .birdview_jump{
+    background: #fff;
+}
+
 #birdview_auto_generated_overlay .birdview_jump:active{
     background: #01d1fb;
 }
@@ -379,5 +375,80 @@
 @media (hover: hover){
     #birdview_auto_generated_overlay .birdview_jump:hover{
         background: #01d1fb;
+    }
+}
+
+#birdview_auto_generated_overlay.birdview_fits .birdview_jump{
+    display: none;
+}
+
+/****************************************************
+*
+* Frame
+*
+****************************************************/
+
+/* Frame. See placeFrame in birdview.js */
+#birdview_auto_generated_overlay .birdview_frame{
+    position: absolute;
+    top: 0;
+    left: var(--birdview-map-left);
+    width: calc(var(--birdview-map-right) - var(--birdview-map-left));
+    height: var(--birdview-frame-height);
+    margin: 0;
+    padding: 0;
+    box-sizing: border-box;
+    border: 3px solid #000;
+    border-radius: 4px;
+    -webkit-appearance: none;
+    appearance: none;
+    background: rgba(0, 0, 0, 0.06);
+    cursor: grab;
+    touch-action: none;
+    /* Fading out: almost at once */
+    opacity: 0;
+    transition: opacity 60ms linear;
+}
+
+#birdview_auto_generated_overlay .birdview_frame.dragging{
+    cursor: grabbing;
+}
+
+/* White over a dark page, like the buttons */
+#birdview_auto_generated_overlay.birdview_on_dark .birdview_frame{
+    border-color: #fff;
+    background: rgba(255, 255, 255, 0.1);
+}
+
+#birdview_auto_generated_overlay.birdview_fits .birdview_frame{
+    display: none;
+}
+
+/* Fading in near the zoom's end, see showFrameLater in birdview.js */
+#birdview_auto_generated_overlay.frame_ready .birdview_frame{
+    opacity: 1;
+    transition: opacity 450ms ease-out;
+}
+
+#birdview_auto_generated_overlay.fading .birdview_frame{
+    visibility: visible;
+    pointer-events: none;
+}
+
+/* Moved by the scroll timeline where supported */
+@supports (animation-timeline: scroll()){
+    #birdview_auto_generated_overlay .birdview_frame{
+        animation: birdview_frame linear both;
+        animation-timeline: scroll(root block);
+    }
+}
+
+@keyframes birdview_frame{
+    from{
+        transform: translateY(0);
+    }
+    to{
+        /* The overlay's height as it is, see container-type */
+        transform: translateY(calc(100cqh - var(--birdview-frame-height)));
     }
 }

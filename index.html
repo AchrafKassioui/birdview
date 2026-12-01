@@ -29,7 +29,6 @@
                     <path d="M8 190 C 40 192, 80 170, 84 120 C 87 75, 72 35, 60 6"/>
                     <path d="M57 20 C 58 15, 59 10, 60 5 C 64 7, 68 10, 73 13"/>
                 </svg>
-                <!-- Narrow screens: a short arrow beside the button, above the title -->
                 <svg class="short" viewBox="0 0 60 30" aria-hidden="true" preserveAspectRatio="none">
                     <path d="M4 24 C 20 28, 40 24, 55 12"/>
                     <path d="M44 9 L 55 12 L 50 22"/>
@@ -62,7 +61,7 @@
         <section id="download">
             <h3><a href="/" rel="author">Achraf Kassioui</a></h3>
 
-            <p>Updated <time datetime="2026-11-28">28 Nov 2026</time>. <a href="https://github.com/AchrafKassioui/birdview#change-log">Change&nbsp;log</a></p>
+            <p>Updated <time datetime="2026-12-01">1 Dec 2026</time>. <a href="https://github.com/AchrafKassioui/birdview#change-log">Change&nbsp;log</a></p>
 
             <a class="download_button" href="birdview.js">birdview.js</a>
             <a class="download_button" href="birdview.css">birdview.css</a>
@@ -112,8 +111,6 @@
             <h4 id="control">3. Control</h4>
             <p>
                 You can trigger Birdview by pressing the Z key or with a pinch-in gesture on a touch device.
-            </p>
-            <p>
                 You can also trigger Birdview by clicking any HTML element with a <code>birdview_toggle</code> class:
             </p>
 
@@ -124,6 +121,13 @@
             </p>
 
 <pre><code>birdview.toggle();</code></pre>
+
+            <p>
+                You can pause Birdview, so its shortcut, pinch and buttons do nothing, then resume it:
+            </p>
+
+<pre><code>birdview.pause();
+birdview.resume();</code></pre>
 
             <h4 id="stop">4. Stop</h4>
             <p>
@@ -148,15 +152,16 @@
 <pre><code>birdview.init({
     shortcut: 90,
     button: true,
-    button_text: 'Zoom Out',
+    button_text: 'Birdview',
     adaptive_button: true,
     overlay: true,
     overlay_transition: 0.3,
     margin: 8,
     stiffness: 300,
-    origin_X: 50,
-    zoom: 0.25,
+    zoom: 0.2,
     titles: true,
+    jump_buttons: false,
+    image_sizes: true,
     fade_fixed: true,
     callback_start: function(){},
     callback_end: function(){},
@@ -172,7 +177,7 @@
                 <li>
                     <span>
                     <code>button</code>: <i>Boolean</i><br>
-                    Creates a button on the page to toggle Birdview. Default value is <i>true</i>. The default CSS fixes the button in the upper right corner of the window. You can style the button in <code>birdview.css</code> with the ID <code>birdview_auto_generated_button</code>, or you can disable it and set your own button with a class of <code>birdview_toggle</code>.<br>
+                    Creates a button to toggle Birdview. Default value is <i>true</i>. Style it with the ID <code>birdview_auto_generated_button</code>, or turn it off and use your own button with the class <code>birdview_toggle</code>.<br>
                     <!-- <button class="options_button set" onclick="birdview.init({button: true});">Create button</button>
                     <button class="options_button reset">Reset</button> -->
                     </span>
@@ -180,13 +185,13 @@
                 <li>
                     <span>
                     <code>button_text</code>: <i>String</i><br>
-                    Text inside Birdview’s auto generated button. Default value is 'Zoom Out'.
+                    Default Birdview button text.
                     </span>
                 </li>
                 <li>
                     <span>
                     <code>overlay</code>: <i>Boolean</i><br>
-                    Shows a UI overlay when Birdview is active. Default value is <i>true</i>. Disabling the overlay allows direct action on click areas in Birdview mode. That's both handy&mdash;zoomable UI&mdash;and problematic&mdash;tiny click areas. You can style the overlay in <code>birdview.css</code> with the ID <code>birdview_auto_generated_overlay</code>.<br>
+                    Shows a UI overlay when Birdview is active. Default value is <i>true</i>. Disabling the overlay allows direct interaction in Birdview mode. That's both handy&mdash;zoomable UI&mdash;and problematic&mdash;tiny click areas. You can style the overlay in <code>birdview.css</code> with the ID <code>birdview_auto_generated_overlay</code>.<br>
                     <button class="options_button set" onclick="birdview.init({overlay: false}); birdview.toggle();">Disable overlay</button>
                     <button class="options_button reset">Reset</button>
                     </span>
@@ -194,7 +199,7 @@
                 <li>
                     <span>
                     <code>margin</code>: <i>Number</i><br>
-                    Space between the window's edges and the overlay, in pixels. The map's top and bottom stop at the overlay's edges. Default value is <i>8</i>.<br>
+                    Space between the window's edges and the overlay. Offsetting the overlay from the edges prevents Mobile Safari from clumsily changing its color. Default value is <i>8</i>.<br>
                     <button class="options_button set" onclick="birdview.init({margin: 0}); birdview.toggle();">Margin = 0</button>
                     <button class="options_button set" onclick="birdview.init({margin: 40}); birdview.toggle();">Margin = 40</button>
                     <button class="options_button reset">Reset</button>
@@ -203,8 +208,8 @@
                 <li>
                     <span>
                     <code>zoom</code>: <i>Number</i><br>
-                    The smallest scale of the map. Lower shows more of the page at once. A page short enough to fit inside the overlay at a larger scale zooms out only that much. Default value is <i>0.25</i>.<br>
-                    <button class="options_button set" onclick="birdview.init({zoom: 0.15}); birdview.toggle();">Zoom = 0.15</button>
+                    The smallest scale of the map. Lower = zooms out more. Short pages just fit. Default value is <i>0.2</i> (20% zoom).<br>
+                    <button class="options_button set" onclick="birdview.init({zoom: 0.1}); birdview.toggle();">Zoom = 0.1</button>
                     <button class="options_button set" onclick="birdview.init({zoom: 0.5}); birdview.toggle();">Zoom = 0.5</button>
                     <button class="options_button reset">Reset</button>
                     </span>
@@ -212,7 +217,19 @@
                 <li>
                     <span>
                     <code>titles</code>: <i>Boolean</i><br>
-                    Shows titles beside the map, at the height of each element with a <code>data-birdview-title</code> attribute. Default value is <i>true</i>.
+                    Shows section titles next to the zoomed out page. Add a <code>data-birdview-title</code> attribute to the HTML elements you want to see in Birdview. Default value is <i>true</i>.
+                    </span>
+                </li>
+                <li>
+                    <span>
+                    <code>jump_buttons</code>: <i>Boolean</i><br>
+                    Shows buttons to go to the top and the end of the page. Default value is <i>false</i>.
+                    </span>
+                </li>
+                <li>
+                    <span>
+                    <code>image_sizes</code>: <i>Boolean</i><br>
+                    While zoomed out, images with a <code>srcset</code> that haven't loaded yet load the smallest file that fits the zoom. Default value is <i>true</i>.
                     </span>
                 </li>
                 <li>
@@ -228,17 +245,16 @@
                 <li>
                     <span>
                     <code>stiffness</code>: <i>Number</i><br>
-                    How hard the spring that moves the zoom pulls it to where it goes. Higher is snappier. The spring never overshoots, and it can turn around at any moment. <i>0</i> turns the animation off. Default value is <i>300</i>.<br>
+                    Stiffness of the Birdview transition. Higher = faster. <i>0</i> = no animation. Default value is <i>300</i>.<br>
                     <button class="options_button set" onclick="birdview.init({stiffness: 0}); birdview.toggle();">Stiffness = 0</button>
                     <button class="options_button set" onclick="birdview.init({stiffness: 40}); birdview.toggle();">Stiffness = 40</button>
-                    <button class="options_button set" onclick="birdview.init({stiffness: 3000}); birdview.toggle();">Stiffness = 3000</button>
                     <button class="options_button reset">Reset</button>
                     </span>
                 </li>
                 <li>
                     <span>
                     <code>overlay_transition</code>: <i>Number</i><br>
-                    How long the overlay takes to fade in when Birdview turns on, and to fade out when it turns off, in seconds. Default value is <i>0.3</i>.<br>
+                    Default value is <i>0.3</i>.<br>
                     <button class="options_button set" onclick="birdview.init({overlay_transition: 0}); birdview.toggle();">No fade</button>
                     <button class="options_button set" onclick="birdview.init({overlay_transition: 1}); birdview.toggle();">1 second</button>
                     <button class="options_button reset">Reset</button>
@@ -246,17 +262,8 @@
                 </li>
                 <li>
                     <span>
-                    <code>origin_X</code>: <i>Number</i><br>
-                    Where the zoomed page sits across the overlay, in percentage: <i>0</i> on the left, <i>50</i> in the center, <i>100</i> on the right. Default value is <i>50</i>. Set to the appropriate value on documents that are not horizontally centered.<br>
-                    <button class="options_button set" onclick="birdview.init({origin_X: 0}); birdview.toggle();">Origin X = 0%</button>
-                    <button class="options_button set" onclick="birdview.init({origin_X: 100}); birdview.toggle();">Origin X = 100%</button>
-                    <button class="options_button reset">Reset</button>
-                    </span>
-                </li>
-                <li>
-                    <span>
                     <code>fade_fixed</code>: <i>Boolean</i><br>
-                    Fades out elements with <code>position: fixed</code> while Birdview is on, and back in once the page is back to normal. It takes as long as the overlay's fade. Default value is <i>true</i>. With <i>false</i>, they stay visible where the browser places them on the zoomed page.<br>
+                    Fixed position elements are tricky to handle with CSS transforms. This fades them out during Birdview. Default value is <i>true</i>.<br>
                     <button class="options_button set" onclick="birdview.init({fade_fixed: false}); birdview.toggle();">Disable Fade Fixed</button>
                     <button class="options_button reset">Reset</button>
                     </span>
@@ -264,8 +271,7 @@
                 <li>
                     <span>
                     <code>adaptive_button</code>: <i>Boolean</i><br>
-                    Gives the button a light-on-dark look while the content under it is dark. Default value is <i>true</i>.<br>
-                    The button's colors and blur are CSS variables in <code>birdview.css</code>, such as <code>--birdview-button-tint</code> and <code>--birdview-button-dark-tint</code>. Set them on <code>:root</code> to fit your page.
+                    Adapts the automatic Birdview button to light and dark backgrounds. Default value is <i>true</i>.
                     </span>
                 </li>
             </ul>
@@ -274,15 +280,15 @@
             <ul>
                 <li>
                     <span><code>callback_start</code>: <i>Function</i><br>
-                    Calls a function when Birdview turns on, as the page starts zooming out.</span>
+                    Called when Birdview starts.</span>
                 </li>
                 <li>
                     <span><code>callback_end</code>: <i>Function</i><br>
-                    Calls a function once the page is back to normal, zoomed back in. Turning Birdview on again before that counts as the same stay, so the two calls always come in pairs.</span>
+                    Called when Birdview ends.</span>
                 </li>
             </ul>
             <p>
-                In Birdview, the whole page is on screen at once. Everything a page loads or plays only when it scrolls into view, such as lazy videos, would start all at once. Use the callbacks to hold that work while Birdview is on, and resume it after. For example, a page of videos can pause loading:
+                An example usage is to pause work during Birdview:
             </p>
 <pre><code>birdview.init({
     callback_start: function(){ pauseLoading = true; },
@@ -294,39 +300,21 @@
         
         <section id="how-it-works">
             <h3 data-birdview-title="How it works"><a href="#how-it-works">How it works</a></h3>
-            <p>
-                Birdview.js leaves your page as it is until you turn it on. Then it scales the <code>body</code> with a CSS transform into a map of the whole document. The document becomes as tall as the map, so you scroll the map with the browser's own scrolling and scrollbar. When you turn it off, the transform is removed, so the page is back exactly as it was.
-            </p>
-            <p>
-                The zoom starts from where you are: the part of the page in the middle of the window stays there while the page shrinks around it. Clicking or tapping a place dives into it, keeping that place under your finger. Closing with the cross, the button or Escape goes back where you were, or to the middle of the window if you scrolled the map.
-            </p>
-            <p>
-                The zoom is moved by a spring. It is computed in advance and played by the browser as one animation, so it stays smooth while the page is busy. Turning around mid-zoom starts a new spring from the current position and speed.
-            </p>
-            <p>
-                While Birdview is on, it watches the page and the window. If the content changes, for example when filtering a list, or if the window is resized or the phone rotated, Birdview remaps the new content.
-            </p>
-            <p>
-                The overlay is added outside the <code>body</code>, so it is never scaled, and only while Birdview is on. Over a dark page, it turns light on dark. It uses the system font. To give it your page's font, style it with the ID <code>birdview_auto_generated_overlay</code>.
-            </p>
-            <p>
-                Elements with <code>position: fixed</code> are tricky to handle. What should happen when the page zooms? Should they be fixed relative to the zoomed document? Should they be fixed relative the browser window?
-            </p>
-            <p>
-                Starting from 2.1, Birdview leaves their behavior to the browser. For visual/aesthetic reasons, a new <code>fade_fixed</code> behavior is added, which fades out fixed elements during birdview, and fade them back after birdview. The behavior can be turned off.
-            </p>
-        </section>
-
-<!-- - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - ISSUES -->
-
-        <section id="compatibility">
-            <h3 data-birdview-title="Compatibility"><a href="#compatibility">Compatibility</a></h3>
-            <p>Birdview.js is tested on:</p>
+            <p>Birdview uses CSS transforms to scale the page's body. It makes these assumptions:</p>
             <ul>
-                <li><strong>Mac</strong>: Safari, Google Chrome and Firefox.</li>
+                <li>The page scrolls with the window, not inside its own scrolling container.</li>
+                <li>The content is inside the <code>body</code>, centered horizontally.</li>
+                <li>Elements with <code>position: fixed</code> don't stay fixed inside a transform. Birdview fades them out by default (<code>fade_fixed</code>).</li>
+                <li>Much more of the page is in view at once, so lazy images and videos start loading for all of it. Use the callbacks to pause that work.</li>
+                <li>Birdview adds its overlay and titles to the <code>html</code> element, outside the <code>body</code>.</li>
+            </ul>
+            <p>Tested on:</p>
+            <ul>
+                <li><strong>Mac</strong>: Safari, Google Chrome, and Firefox.</li>
                 <li><strong>iPhone and iPad</strong>: Safari.</li>
             </ul>
         </section>
+
 
 <!-- - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - LINKS -->
 

@@ -10,28 +10,24 @@ Get a glance at a whole web page with an aerial view.
 
 Visit [**achrafkassioui.com/birdview**](https://www.achrafkassioui.com/birdview/).
 
-## To Do
-
-- when clicking on a point in birdview, that point must land in the center of the view after dive in, it is not the case right now. or if it is the case, it doesn't work as expected from a UX point. the dive in must be more rewarding
-- Minimap
-
 ## Known Issues
 
 - In Mobile Safari, a fixed element with `backdrop-filter` can end up out of place after Birdview is disabled with a scroll. The same fixed elements without `backdrop-filter` stay in place.
 
 ## Change Log
 
-### 3.0.0
+### 3.1
 
-- Birdview is a scrolling map: the document becomes as tall as the scaled page, scrolled with the browser's own scrolling and scrollbar.
-- New `zoom` setting: the smallest map scale. Short pages zoom out only enough to fit inside the overlay.
-- New `titles` setting: titles beside the map, from `data-birdview-title` attributes.
-- The map's top and bottom stop at the overlay's edges.
-- Closing with the cross, the button or Escape goes back where you were. Clicking or tapping the map dives under the pointer.
-- The `body` is never `position: fixed`, so Safari on iPhone no longer keeps the overlay's tint in its bars.
-- The overlay exists only while Birdview is on, and turns light on dark over dark pages.
-- The zoom animation waits for its first frame to be drawn, so Safari plays it whole on long pages.
-- The keyboard hint shows only on devices with a mouse or trackpad.
+- New `image_sizes` setting. When zoomed out, Birdview traverses all `img` elements with a `srcset` that haven't loaded yet, and changes their `sizes` attribute to best fit the current zoom. So when you scroll the minimap, smaller images listed in `srcset` are loaded instead. When Birdview ends, the original sizes are written back: at once for images that didn't load, and as each one comes near the window for those that loaded a smaller file.
+
+### 3.0
+
+Major new version: Birdview is now a minimap. When a page is long, fitting a zoomed-out version makes it too small and resource-heavy. Instead, Birdview zooms up only to a point, and the rest becomes scrollable and behaves like a code editor minimap.
+
+- New `zoom` setting: the maximum zoom out. Short pages just fit without scrolling.
+- New `titles` setting: show section titles next to the minimap using the `data-birdview-title` attribute.
+- New `jump_buttons`:  go to top and go to bottom buttons.
+- New `birdview.pause()` and `birdview.resume()` methods: the shortcut, pinch and buttons do nothing while paused.
 
 ### 2.2.1
 
