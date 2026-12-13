@@ -18,7 +18,7 @@ Visit [**achrafkassioui.com/birdview**](https://www.achrafkassioui.com/birdview/
 
 ### 3.0
 
-Major new version: Birdview is now a minimap. When a page is long, fitting a zoomed-out version makes it too small and resource-heavy. Instead, Birdview zooms up only to a point, and the rest becomes scrollable and behaves like a code editor minimap.
+Major update: Birdview is now a minimap. Previously, Birdview would fit the whole page in view regardless of length. Long pages would become too small to scan. Now, Birdview zooms out only to a point, and the zoomed out page becomes scrollable and behaves like a minimap in a code editor.
 
 - New `zoom` setting: the maximum zoom out. Short pages just fit without scrolling.
 - New `titles` setting: show section titles next to the minimap using the `data-birdview-title` attribute.
