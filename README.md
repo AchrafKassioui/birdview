@@ -113,10 +113,6 @@ This is a major update with a lot of fixes and improvements.
 - CSS: simplified the default font stack in `birdview.css`, and added `:active` and `:focus` states to all clickable elements.
 - Accessibility: added focus priority to the Birdview overlay when Birdview is active.
 
-## Known Issues
-
-- In Mobile Safari, a fixed element with `backdrop-filter` can end up out of place after Birdview is disabled with a scroll. The same fixed elements without `backdrop-filter` stay in place.
-
 ## License
 
 Birdview.js is published under the [GNU General Public License](https://www.gnu.org/licenses/gpl-3.0.en.html).
