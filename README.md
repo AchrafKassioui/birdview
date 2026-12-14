@@ -10,18 +10,14 @@ Get a glance at a whole web page with an aerial view.
 
 Visit [**achrafkassioui.com/birdview**](https://www.achrafkassioui.com/birdview/).
 
-## Known Issues
-
-- In Mobile Safari, a fixed element with `backdrop-filter` can end up out of place after Birdview is disabled with a scroll. The same fixed elements without `backdrop-filter` stay in place.
-
 ## Change Log
 
 ### 3.0
 
-Major update: Birdview is now a minimap. Previously, Birdview would fit the whole page in view regardless of length. Long pages would become too small to scan. Now, Birdview zooms out only to a point, and the zoomed out page becomes scrollable and behaves like a minimap in a code editor.
+Major update: Birdview is now a minimap. Previously, Birdview would fit the whole page in view regardless of length. Long pages would become too small to scan. Now, Birdview zooms out only to a point, and the rest becomes scrollable like a minimap in a code editor.
 
 - New `zoom` setting: the maximum zoom out. Short pages just fit without scrolling.
-- New `titles` setting: show section titles next to the minimap using the `data-birdview-title` attribute.
+- New `titles` setting: show titles next to the minimap using the `data-birdview-title` attribute.
 - New `jump_buttons`:  go to top and go to bottom buttons.
 - New `birdview.pause()` and `birdview.resume()` methods: the shortcut, pinch and buttons do nothing while paused.
 
@@ -116,6 +112,10 @@ This is a major update with a lot of fixes and improvements.
 - API: simplified settings names.
 - CSS: simplified the default font stack in `birdview.css`, and added `:active` and `:focus` states to all clickable elements.
 - Accessibility: added focus priority to the Birdview overlay when Birdview is active.
+
+## Known Issues
+
+- In Mobile Safari, a fixed element with `backdrop-filter` can end up out of place after Birdview is disabled with a scroll. The same fixed elements without `backdrop-filter` stay in place.
 
 ## License
 
