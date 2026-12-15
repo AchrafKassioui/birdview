@@ -3,7 +3,7 @@
 // Birdview.js
 // 3.0
 // Updated: 15 Dec 2026
-// Created: 20 May 2017
+// Published: 20 May 2017
 //
 // www.achrafkassioui.com/birdview/
 //
