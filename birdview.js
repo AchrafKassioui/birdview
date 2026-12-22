@@ -2,7 +2,7 @@
 //
 // Birdview.js
 // 3.0
-// Updated: 15 Dec 2026
+// Updated: 22 Dec 2026
 // Published: 20 May 2017
 //
 // www.achrafkassioui.com/birdview/
@@ -56,7 +56,7 @@
     var paused = false;
     var watcher = null;
 
-    var page = { top: 0, left: 0, width: '', offsetWidth: 0, below: 0, windowWidth: 0 };
+    var page = { top: 0, left: 0, width: '', offsetWidth: 0, height: 0, below: 0, offset: 0, windowWidth: 0 };
 
     var fades = [];
 
@@ -600,13 +600,30 @@
     }
 
     function measurePage(){
-        var rect = body.getBoundingClientRect();
-        page.top = rect.top + window.scrollY;
-        page.left = rect.left + window.scrollX;
+        page.left = body.getBoundingClientRect().left + window.scrollX;
         page.width = getComputedStyle(body).width;
         page.offsetWidth = body.offsetWidth;
-        page.below = html.scrollHeight - page.top - body.offsetHeight;
         page.windowWidth = html.clientWidth;
+        page.height = html.scrollHeight;
+    }
+
+    function firstBlock(){
+        return Array.prototype.find.call(body.children, function(child){
+            return child.offsetHeight && !/absolute|fixed/.test(getComputedStyle(child).position);
+        });
+    }
+
+    // In the map layout, the body contains the margins at both ends of the page
+    function measureEnds(){
+        var first = firstBlock();
+        var before = first ? first.getBoundingClientRect().top : 0;
+        page.offset = 0;
+        setLayout('map', page.height);
+        // Keep the content in place when the body's margin and the content's no longer merge
+        page.offset = first ? before - first.getBoundingClientRect().top : 0;
+        body.style.top = page.offset + 'px';
+        page.top = body.getBoundingClientRect().top + window.scrollY;
+        page.below = page.height - page.top - body.offsetHeight;
     }
 
     function pageHeight(){
@@ -670,7 +687,7 @@
     function setLayout(next, document_height){
         var on = next === 'map';
         body.style.position = on ? 'absolute' : '';
-        body.style.top = on ? '0' : '';
+        body.style.top = on ? page.offset + 'px' : '';
         body.style.left = on ? '0' : '';
         body.style.width = on ? page.width : '';
         html.style.height = on ? Math.ceil(document_height) + 'px' : '';
@@ -905,11 +922,13 @@
     function enterBirdview(){
         if(zoomedOut()) return;
         sync();
-        if(state === 'page') measurePage();
+        var from_page = state === 'page';
+        if(from_page) measurePage();
         origin.page = window.scrollY;
+        go('opening');
+        if(from_page) measureEnds();
         var middle = windowSize().height / 2;
         var point = bodyPointAt(middle);
-        go('opening');
         turned_on_at = performance.now();
         frame_visible = smallestWindowHeight();
         map = mapZoom();
