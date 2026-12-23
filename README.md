@@ -19,6 +19,7 @@ Major update: Birdview is now a minimap. Previously, Birdview would fit the whol
 - New `zoom` setting: the maximum zoom out. Short pages just fit without scrolling.
 - New `titles` setting: show titles next to the minimap using the `data-birdview-title` attribute.
 - New `jump_buttons`:  go to top and go to bottom buttons.
+- New `top_button` setting: a button to the top of the page, beside the Birdview button. On by default.
 - New `birdview.pause()` and `birdview.resume()` methods: the shortcut, pinch and buttons do nothing while paused.
 
 ### 2.2.1

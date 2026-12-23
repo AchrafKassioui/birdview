@@ -48,7 +48,9 @@
     var html = document.documentElement;
     var body = document.body;
     var overlay;
+    var top_button;
     var button;
+    var page_watcher;
     var titles;
 
     // state machine: page, opening, map, closing. Changed by go()
@@ -109,6 +111,7 @@
         shortcut: 90,             // keyboard shortcut (90 for Z)
         button: true,             // show the built-in button
         button_text: 'Birdview',  // button label
+        top_button: true,         // show a button to the top of the page beside the built-in button
         adaptive_button: true,    // use a light button on dark backgrounds
         overlay: true,            // show the overlay and its controls
         overlay_transition: 0.3,  // fade duration in seconds
@@ -125,18 +128,58 @@
 
     ////////////////////////////////////////////////////////////////////////
     //
-    // Button
+    // Buttons
     //
     ////////////////////////////////////////////////////////////////////////
 
-    function createButton(){
+    function createButtons(){
         button = document.createElement('button');
         button.type = 'button';
         button.innerText = settings.button_text;
         button.id = 'birdview_auto_generated_button';
         button.classList.add('birdview_toggle');
         html.appendChild(button);
+        if(settings.top_button){
+            top_button = document.createElement('button');
+            top_button.type = 'button';
+            top_button.id = 'birdview_auto_generated_top_button';
+            top_button.title = 'Top of the page';
+            top_button.setAttribute('aria-label', top_button.title);
+            html.appendChild(top_button);
+        }
+        updateButtons();
+
+        window.addEventListener('scroll', updateButtons, {passive: true});
+        window.addEventListener('resize', updateButtons);
+        page_watcher = new ResizeObserver(updateButtons);
+        page_watcher.observe(body);
+        page_watcher.observe(button, {box: 'border-box'});
         if(settings.adaptive_button) followBackdrop();
+    }
+
+    function updateButtons(){
+        if(!button || state !== 'page') return;
+        button.classList.toggle('birdview_page_fits', pageFits());
+        if(!top_button) return;
+        top_button.classList.toggle('birdview_at_top', window.scrollY <= 0);
+        // Beside the Birdview button, whatever its text
+        top_button.style.right = html.clientWidth - button.getBoundingClientRect().left + 8 + 'px';
+    }
+
+    function removeButtons(){
+        if(!button) return;
+        window.removeEventListener('scroll', updateButtons, {passive: true});
+        window.removeEventListener('resize', updateButtons);
+        page_watcher.disconnect();
+        button.remove();
+        if(top_button) top_button.remove();
+        button = null;
+        top_button = null;
+    }
+
+    function scrollToTop(){
+        var reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
+        window.scrollTo({ top: 0, behavior: reduced ? 'instant' : 'smooth' });
     }
 
     // Adaptive button
@@ -167,6 +210,7 @@
             }
         }
         button.classList.toggle('birdview_on_dark', dark);
+        if(top_button) top_button.classList.toggle('birdview_on_dark', dark);
     }
 
     function checkBackdrop(){
@@ -227,10 +271,13 @@
             home.href = '/';
             home.innerText = 'Home';
             crumbs.appendChild(home);
-            crumbs.appendChild(document.createTextNode('/'));
-            var here = document.createElement('a');
-            here.href = window.location.href;
-            here.innerText = document.title;
+            var here = document.createElement('div');
+            here.className = 'birdview_here';
+            here.appendChild(document.createTextNode('/'));
+            var title = document.createElement('a');
+            title.href = window.location.href;
+            title.innerText = document.title;
+            here.appendChild(title);
             crumbs.appendChild(here);
             header.appendChild(crumbs);
         }
@@ -296,10 +343,9 @@
 
     function removeInterface(){
         unfollowBackdrop();
-        if(button) button.remove();
+        removeButtons();
         if(overlay) overlay.remove();
         removeTitles();
-        button = null;
         overlay = null;
     }
 
@@ -753,6 +799,7 @@
         var faded = [];
         var elements = Array.prototype.slice.call(body.querySelectorAll('*'));
         if(button) elements.push(button);
+        if(top_button) elements.push(top_button);
         elements.forEach(function(element){
             var style = getComputedStyle(element);
             if(style.position !== 'fixed' || style.display === 'none') return;
@@ -916,6 +963,7 @@
         state = next;
         if(next === 'page') restorePage();
         html.classList.toggle('birdview_on', next !== 'page');
+        updateButtons();
         if(was === 'page' && next !== 'page' && settings.callback_start) settings.callback_start();
         if(was !== 'page' && next === 'page' && settings.callback_end) settings.callback_end();
     }
@@ -958,8 +1006,14 @@
         paused = false;
     };
 
+    // Birdview has nothing to show when the whole page is already visible
+    function pageFits(){
+        var scroller = document.scrollingElement;
+        return scroller.scrollHeight <= scroller.clientHeight;
+    }
+
     function enterBirdview(){
-        if(zoomedOut()) return;
+        if(zoomedOut() || (state === 'page' && pageFits())) return;
         sync();
         var from_page = state === 'page';
         if(from_page) measurePage();
@@ -1096,6 +1150,8 @@
             var zone = e.target.closest && e.target.closest('[data-birdview-edge]');
             if(e.target.closest('.birdview_toggle')){
                 birdview.toggle();
+            }else if(e.target.closest('#birdview_auto_generated_top_button') && state === 'page'){
+                scrollToTop();
             }else if(zone && zoomedOut()){
                 jumpTo(zone.getAttribute('data-birdview-edge'));
             }else if(zoomedOut() && !onOverlayControl(e.target)){
@@ -1182,7 +1238,7 @@
         if(!supports) return console.log('Birdview is not supported on this browser');
         birdview.destroy();
         settings = extend(defaults, options || {});
-        if(settings.button) createButton();
+        if(settings.button) createButtons();
 
         if(settings.touch){
             document.addEventListener('touchstart', eventHandler, false);

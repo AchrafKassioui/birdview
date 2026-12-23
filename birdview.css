@@ -17,6 +17,7 @@
 /* Page styles never reach Birdview's elements */
 
 #birdview_auto_generated_button,
+#birdview_auto_generated_top_button,
 #birdview_auto_generated_overlay,
 #birdview_auto_generated_overlay *,
 #birdview_auto_generated_titles,
@@ -26,14 +27,14 @@
 
 /****************************************************
 *
-* Button
+* Buttons
 *
 ****************************************************/
 
 :root{
-    --birdview-button-text: rgba(0, 0, 0, 0.6);
-    --birdview-button-tint: rgba(255, 255, 255, 0.5);
-    --birdview-button-border: rgba(0, 0, 0, 0.1);
+    --birdview-button-text: rgba(0, 0, 0, 0.7);
+    --birdview-button-tint: white;
+    --birdview-button-border: rgba(0, 0, 0, 0.08);
     --birdview-button-blur: 10px;
     /* Over dark content */
     --birdview-button-dark-text: rgba(255, 255, 255, 0.7);
@@ -41,27 +42,26 @@
     --birdview-button-dark-border: rgba(255, 255, 255, 0.15);
 }
 
-#birdview_auto_generated_button{
+#birdview_auto_generated_button,
+#birdview_auto_generated_top_button{
     position: fixed;
+    top: 12px;
+    right: 12px;
     display: block;
-    min-width: 44px;
-    height: 30px;
-    right: 6px;
-    top: 6px;
+    height: 24px;
     margin: 0;
-    padding: 0 8px;
+    padding: 0 10px;
     text-align: center;
     color: var(--birdview-button-text);
     font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Oxygen-Sans, Ubuntu, Cantarell, sans-serif;
     font-style: normal;
     font-weight: 500;
-    font-size: 16px;
-    line-height: 1;
+    font-size: 13px;
+    line-height: 24px;
     background: var(--birdview-button-tint);
-    /* Lets the page color the border */
-    background-clip: padding-box;
-    border: 1px solid var(--birdview-button-border);
+    border: 0;
     border-radius: 4px;
+    box-shadow: 0 0 0 1px var(--birdview-button-border), 0 2px 8px rgba(0, 0, 0, 0.1);
     -webkit-backdrop-filter: blur(var(--birdview-button-blur));
     backdrop-filter: blur(var(--birdview-button-blur));
     -webkit-appearance: none;
@@ -70,31 +70,66 @@
     z-index: 999;
 }
 
+#birdview_auto_generated_button.birdview_page_fits{
+    display: none;
+}
+
+/* To the top of the page, once scrolled */
+#birdview_auto_generated_top_button{
+    width: 24px;
+    padding: 0;
+}
+
+#birdview_auto_generated_top_button:before{
+    display: block;
+    content: '';
+    height: 24px;
+    background: currentColor;
+    -webkit-mask: no-repeat center / 14px url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M5 4h14M12 20V9M7 13l5-5 5 5'/%3E%3C/svg%3E");
+    mask: no-repeat center / 14px url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M5 4h14M12 20V9M7 13l5-5 5 5'/%3E%3C/svg%3E");
+}
+
+#birdview_auto_generated_top_button.birdview_at_top{
+    opacity: 0;
+    visibility: hidden;
+}
+
+@media (prefers-reduced-motion: no-preference){
+    #birdview_auto_generated_top_button{
+        transition: opacity 300ms ease, visibility 300ms;
+    }
+}
+
 /* Larger touch target */
-#birdview_auto_generated_button:after{
+#birdview_auto_generated_button:after,
+#birdview_auto_generated_top_button:after{
     position: absolute;
     content: '';
-    width: calc(100% + 6px + 2px);
-    height: 44px;
-    left: -1px;
-    bottom: -9px;
+    inset: -2px -12px -18px -4px;
+}
+
+#birdview_auto_generated_top_button:after{
+    inset: -2px -4px -18px -20px;
 }
 
 /* Over dark content, see adaptive_button */
-#birdview_auto_generated_button.birdview_on_dark{
+#birdview_auto_generated_button.birdview_on_dark,
+#birdview_auto_generated_top_button.birdview_on_dark{
     color: var(--birdview-button-dark-text);
     background: var(--birdview-button-dark-tint);
-    border-color: var(--birdview-button-dark-border);
+    box-shadow: 0 0 0 1px var(--birdview-button-dark-border);
 }
 
-#birdview_auto_generated_button:active{
+#birdview_auto_generated_button:active,
+#birdview_auto_generated_top_button:active{
     color: #fff;
     background: #01d1fb;
 }
 
 /* Hover only with a pointer, so it doesn't stick after a tap */
 @media (hover: hover){
-    #birdview_auto_generated_button:hover{
+    #birdview_auto_generated_button:hover,
+    #birdview_auto_generated_top_button:hover{
         color: #fff;
         background: #01d1fb;
     }
@@ -201,15 +236,27 @@
 
 #birdview_auto_generated_overlay .birdview_crumbs{
     display: flex;
+    flex-wrap: wrap;
     align-items: baseline;
-    min-width: 0;
-    max-width: calc(var(--birdview-map-left) - var(--birdview-inset) - 8px);
+    row-gap: 8px;
+    height: 24px;
+    /* Always room for Home */
+    max-width: max(4em, calc(var(--birdview-map-left) - var(--birdview-inset) - 8px));
     white-space: nowrap;
+    overflow: hidden;
 }
 
-#birdview_auto_generated_overlay a:first-of-type{
-    flex: none;
+#birdview_auto_generated_overlay .birdview_crumbs > a{
     margin-left: -4px;
+}
+
+/* Without room for a readable title, it wraps to a hidden line */
+#birdview_auto_generated_overlay .birdview_here{
+    display: flex;
+    align-items: baseline;
+    flex: 1 1 5em;
+    min-width: 0;
+    max-width: max-content;
 }
 
 @media (hover: hover){

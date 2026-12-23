@@ -150,6 +150,7 @@ birdview.resume();</code></pre>
 <pre><code>birdview.init({
     shortcut: 90,
     button: true,
+    top_button: true,
     button_text: 'Birdview',
     adaptive_button: true,
     overlay: true,
@@ -177,6 +178,12 @@ birdview.resume();</code></pre>
                     Creates a button to toggle Birdview. Default value is <i>true</i>. Style it with the ID <code>birdview_auto_generated_button</code>, or turn it off and use your own button with the class <code>birdview_toggle</code>.<br>
                     <!-- <button class="options_button set" onclick="birdview.init({button: true});">Create button</button>
                     <button class="options_button reset">Reset</button> -->
+                    </span>
+                </li>
+                <li>
+                    <span>
+                    <code>top_button</code>: <i>Boolean</i><br>
+                    Adds a button to the top of the page, beside the automatic Birdview button. Default value is <i>true</i>.
                     </span>
                 </li>
                 <li>
