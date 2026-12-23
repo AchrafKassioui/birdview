@@ -12,6 +12,11 @@ Visit [**achrafkassioui.com/birdview**](https://www.achrafkassioui.com/birdview/
 
 ## Change Log
 
+### 3.1
+
+- Better frame dragging performance on macOS Safari.
+- `callback_start` can return a JavaScript promise. Birdview waits for it before zooming out. If the promise fails, a little zoom animation plays, and Birdview doesn't start.
+
 ### 3.0
 
 Major update: Birdview is now a minimap. Previously, Birdview would fit the whole page in view regardless of length. Long pages would become too small to scan. Now, Birdview zooms out only to a point, and the rest becomes scrollable like a minimap in a code editor.

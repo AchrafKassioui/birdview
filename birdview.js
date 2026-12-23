@@ -1,7 +1,7 @@
 ////////////////////////////////////////////////////////////////////////
 //
 // Birdview.js
-// 3.0
+// 3.1
 // Updated: 23 Dec 2026
 // Published: 20 May 2017
 //
@@ -119,7 +119,7 @@
         zoom: 0.20,               // map scale for long pages (0.20 for 20%)
         titles: true,             // show section titles from data-birdview-title
         fade_fixed: true,         // fade out fixed elements while viewing the map
-        callback_start: null,     // called when the page starts to zoom out
+        callback_start: null,     // called before zooming out, optionally returns a Promise for Birdview to await
         callback_end: null,       // called when the page returns to full size
         touch: true               // enable pinch and tap gestures
     };
@@ -427,6 +427,9 @@
     }
 
     var frame_timer = 0;
+    var preparing = null;
+    var pending = null;
+    var nudging = false;
 
     function showFrameLater(duration){
         clearTimeout(frame_timer);
@@ -469,7 +472,6 @@
         frame.setPointerCapture(e.pointerId);
         frame.classList.add('dragging');
         placeFrame(geometry.progress, geometry);
-        body.style.willChange = 'transform';
         // Use the latest pointer position at each refresh
         var pointer_Y = start_Y;
         var drag_frame = 0;
@@ -496,7 +498,6 @@
             frame.removeEventListener('pointermove', move, false);
             frame.removeEventListener('pointerup', release, false);
             frame.removeEventListener('pointercancel', release, false);
-            body.style.willChange = '';
             if(offset){
                 window.scrollTo(window.scrollX, start_scroll + offset);
                 render();
@@ -825,6 +826,29 @@
         return true;
     }
 
+    // If callback_start returns a promise, the zoom waits for it
+    function flyWhenReady(target){
+        var ready = preparing;
+        preparing = null;
+        if(!ready || !ready.then) return fly(target);
+        var wait = pending = {};
+        ready.then(function(){
+            if(wait === pending) fly(target);
+        }, function(error){
+            console.error(error);
+            if(wait === pending) nudge();
+        });
+    }
+
+    // Zoom out by 5% and spring back: Birdview was called but can't open
+    function nudge(){
+        var push = -0.05 * Math.E * Math.sqrt(settings.stiffness);
+        var middle = windowSize().height / 2;
+        spring.speed = { scale: push, x: -push * page.offsetWidth / 2, y: -push * bodyPointAt(middle) };
+        nudging = true;
+        exitBirdview(middle);
+    }
+
     // Sample the spring at 60 Hz to generate animation keyframes
     function fly(target){
         stopSpring();
@@ -879,6 +903,7 @@
     }
 
     function stopSpring(){
+        pending = null;
         cancelAnimationFrame(spring.frame);
         spring.frame = 0;
         spring.animations.forEach(function(animation){ animation.cancel(); });
@@ -924,18 +949,18 @@
         if(next === 'page') restorePage();
         html.classList.toggle('birdview_on', next !== 'page');
         updateButtons();
-        if(was === 'page' && next !== 'page' && settings.callback_start) settings.callback_start();
+        if(was === 'page' && next !== 'page' && settings.callback_start) preparing = settings.callback_start();
         if(was !== 'page' && next === 'page' && settings.callback_end) settings.callback_end();
     }
 
     function restorePage(){
+        nudging = false;
         endDrag();
         stopSpring();
         setLayout('page');
         body.style.transform = '';
         body.style.transition = '';
         body.style.transformOrigin = '';
-        body.style.willChange = '';
         body.inert = false;
         hideOverlay();
         removeTitles();
@@ -973,7 +998,7 @@
     }
 
     function enterBirdview(){
-        if(zoomedOut() || (state === 'page' && pageFits())) return;
+        if(zoomedOut() || nudging || (state === 'page' && pageFits())) return;
         sync();
         var from_page = state === 'page';
         if(from_page) measurePage();
@@ -994,7 +1019,7 @@
         map_still = false;
         showOverlay();
         fadeFixedElements(true);
-        fly(map);
+        flyWhenReady(map);
         watch();
     }
 
@@ -1002,6 +1027,8 @@
     function exitBirdview(screen_Y){
         if(!zoomedOut()) return;
         endDrag();
+        // Nothing has moved yet: stay exactly in place
+        if(pending) screen_Y = windowSize().height / 2;
         sync();
         var anchor = screen_Y === undefined ? windowSize().height / 2 : screen_Y;
         var point = bodyPointAt(anchor);
