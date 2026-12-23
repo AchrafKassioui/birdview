@@ -17,7 +17,7 @@
 /* Page styles never reach Birdview's elements */
 
 #birdview_auto_generated_button,
-#birdview_auto_generated_top_button,
+#birdview_auto_generated_go_to_top,
 #birdview_auto_generated_overlay,
 #birdview_auto_generated_overlay *,
 #birdview_auto_generated_titles,
@@ -43,7 +43,7 @@
 }
 
 #birdview_auto_generated_button,
-#birdview_auto_generated_top_button{
+#birdview_auto_generated_go_to_top{
     position: fixed;
     top: 12px;
     right: 12px;
@@ -75,12 +75,12 @@
 }
 
 /* To the top of the page, once scrolled */
-#birdview_auto_generated_top_button{
+#birdview_auto_generated_go_to_top{
     width: 24px;
     padding: 0;
 }
 
-#birdview_auto_generated_top_button:before{
+#birdview_auto_generated_go_to_top:before{
     display: block;
     content: '';
     height: 24px;
@@ -89,39 +89,39 @@
     mask: no-repeat center / 14px url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M5 4h14M12 20V9M7 13l5-5 5 5'/%3E%3C/svg%3E");
 }
 
-#birdview_auto_generated_top_button.birdview_at_top{
+#birdview_auto_generated_go_to_top.birdview_at_top{
     opacity: 0;
     visibility: hidden;
 }
 
 @media (prefers-reduced-motion: no-preference){
-    #birdview_auto_generated_top_button{
+    #birdview_auto_generated_go_to_top{
         transition: opacity 300ms ease, visibility 300ms;
     }
 }
 
 /* Larger touch target */
 #birdview_auto_generated_button:after,
-#birdview_auto_generated_top_button:after{
+#birdview_auto_generated_go_to_top:after{
     position: absolute;
     content: '';
     inset: -2px -12px -18px -4px;
 }
 
-#birdview_auto_generated_top_button:after{
+#birdview_auto_generated_go_to_top:after{
     inset: -2px -4px -18px -20px;
 }
 
 /* Over dark content, see adaptive_button */
 #birdview_auto_generated_button.birdview_on_dark,
-#birdview_auto_generated_top_button.birdview_on_dark{
+#birdview_auto_generated_go_to_top.birdview_on_dark{
     color: var(--birdview-button-dark-text);
     background: var(--birdview-button-dark-tint);
     box-shadow: 0 0 0 1px var(--birdview-button-dark-border);
 }
 
 #birdview_auto_generated_button:active,
-#birdview_auto_generated_top_button:active{
+#birdview_auto_generated_go_to_top:active{
     color: #fff;
     background: #01d1fb;
 }
@@ -129,7 +129,7 @@
 /* Hover only with a pointer, so it doesn't stick after a tap */
 @media (hover: hover){
     #birdview_auto_generated_button:hover,
-    #birdview_auto_generated_top_button:hover{
+    #birdview_auto_generated_go_to_top:hover{
         color: #fff;
         background: #01d1fb;
     }
@@ -377,56 +377,6 @@
 
 #birdview_auto_generated_titles.birdview_on_dark .birdview_title{
     color: #fff;
-}
-
-/****************************************************
-*
-* Top and end buttons
-*
-****************************************************/
-
-#birdview_auto_generated_overlay .birdview_jump{
-    position: absolute;
-    left: calc(var(--birdview-map-right) + 8px);
-    width: 44px;
-    height: 44px;
-    margin: 0;
-    padding: 0;
-    border: none;
-    -webkit-appearance: none;
-    appearance: none;
-    background: #000;
-    -webkit-mask: no-repeat center / 24px url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M5 3.5h14M12 21V8.5M6.5 14l5.5-5.5 5.5 5.5'/%3E%3C/svg%3E");
-    mask: no-repeat center / 24px url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M5 3.5h14M12 21V8.5M6.5 14l5.5-5.5 5.5 5.5'/%3E%3C/svg%3E");
-    cursor: pointer;
-}
-
-#birdview_auto_generated_overlay .birdview_jump_top{
-    top: 0;
-}
-
-/* The same arrow, upside down */
-#birdview_auto_generated_overlay .birdview_jump_end{
-    bottom: 0;
-    transform: scaleY(-1);
-}
-
-#birdview_auto_generated_overlay.birdview_on_dark .birdview_jump{
-    background: #fff;
-}
-
-#birdview_auto_generated_overlay .birdview_jump:active{
-    background: #01d1fb;
-}
-
-@media (hover: hover){
-    #birdview_auto_generated_overlay .birdview_jump:hover{
-        background: #01d1fb;
-    }
-}
-
-#birdview_auto_generated_overlay.birdview_fits .birdview_jump{
-    display: none;
 }
 
 /****************************************************

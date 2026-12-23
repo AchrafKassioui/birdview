@@ -48,7 +48,7 @@
     var html = document.documentElement;
     var body = document.body;
     var overlay;
-    var top_button;
+    var go_to_top;
     var button;
     var page_watcher;
     var titles;
@@ -104,14 +104,13 @@
 
     // Private settings
     var origin_X = 50;           // horizontal alignment of the map (0 left, 50 center, 100 right)
-    var jump_speed = 8000;       // target scroll speed for the jump buttons, in px/s
     var min_fit = 0.85;          // minimum fraction of the requested zoom allowed to fit the page
     
     var defaults = {
         shortcut: 90,             // keyboard shortcut (90 for Z)
         button: true,             // show the built-in button
         button_text: 'Birdview',  // button label
-        top_button: true,         // show a button to the top of the page beside the built-in button
+        go_to_top: true,          // show a button to the top of the page beside the built-in button
         adaptive_button: true,    // use a light button on dark backgrounds
         overlay: true,            // show the overlay and its controls
         overlay_transition: 0.3,  // fade duration in seconds
@@ -119,7 +118,6 @@
         stiffness: 300,           // higher values speed up the spring, 0 skips the animation
         zoom: 0.20,               // map scale for long pages (0.20 for 20%)
         titles: true,             // show section titles from data-birdview-title
-        jump_buttons: false,      // show buttons to jump to the top and bottom
         fade_fixed: true,         // fade out fixed elements while viewing the map
         callback_start: null,     // called when the page starts to zoom out
         callback_end: null,       // called when the page returns to full size
@@ -139,13 +137,13 @@
         button.id = 'birdview_auto_generated_button';
         button.classList.add('birdview_toggle');
         html.appendChild(button);
-        if(settings.top_button){
-            top_button = document.createElement('button');
-            top_button.type = 'button';
-            top_button.id = 'birdview_auto_generated_top_button';
-            top_button.title = 'Top of the page';
-            top_button.setAttribute('aria-label', top_button.title);
-            html.appendChild(top_button);
+        if(settings.go_to_top){
+            go_to_top = document.createElement('button');
+            go_to_top.type = 'button';
+            go_to_top.id = 'birdview_auto_generated_go_to_top';
+            go_to_top.title = 'Top of the page';
+            go_to_top.setAttribute('aria-label', go_to_top.title);
+            html.appendChild(go_to_top);
         }
         updateButtons();
 
@@ -160,10 +158,10 @@
     function updateButtons(){
         if(!button || state !== 'page') return;
         button.classList.toggle('birdview_page_fits', pageFits());
-        if(!top_button) return;
-        top_button.classList.toggle('birdview_at_top', window.scrollY <= 0);
+        if(!go_to_top) return;
+        go_to_top.classList.toggle('birdview_at_top', window.scrollY <= 0);
         // Beside the Birdview button, whatever its text
-        top_button.style.right = html.clientWidth - button.getBoundingClientRect().left + 8 + 'px';
+        go_to_top.style.right = html.clientWidth - button.getBoundingClientRect().left + 8 + 'px';
     }
 
     function removeButtons(){
@@ -172,9 +170,9 @@
         window.removeEventListener('resize', updateButtons);
         page_watcher.disconnect();
         button.remove();
-        if(top_button) top_button.remove();
+        if(go_to_top) go_to_top.remove();
         button = null;
-        top_button = null;
+        go_to_top = null;
     }
 
     function scrollToTop(){
@@ -210,7 +208,7 @@
             }
         }
         button.classList.toggle('birdview_on_dark', dark);
-        if(top_button) top_button.classList.toggle('birdview_on_dark', dark);
+        if(go_to_top) go_to_top.classList.toggle('birdview_on_dark', dark);
     }
 
     function checkBackdrop(){
@@ -304,7 +302,7 @@
             overlay.appendChild(help);
         }
 
-        showEdges();
+        showFrame();
     }
     
     function learned(){
@@ -351,21 +349,11 @@
 
     ////////////////////////////////////////////////////////////////////////
     //
-    // Top and end buttons
+    // Frame
     //
     ////////////////////////////////////////////////////////////////////////
 
-    function showEdges(){
-        if(settings.jump_buttons){
-            ['top', 'end'].forEach(function(where){
-                var jump = document.createElement('button');
-                jump.type = 'button';
-                jump.className = 'birdview_jump birdview_jump_' + where;
-                jump.setAttribute('data-birdview-edge', where);
-                jump.title = where === 'top' ? 'Top of the page' : 'End of the page';
-                overlay.appendChild(jump);
-            });
-        }
+    function showFrame(){
         var frame = document.createElement('button');
         frame.type = 'button';
         frame.className = 'birdview_frame';
@@ -384,12 +372,6 @@
         overlay.classList.toggle('birdview_fits', map.fits);
         placeFrame();
     }
-
-    ////////////////////////////////////////////////////////////////////////
-    //
-    // Frame
-    //
-    ////////////////////////////////////////////////////////////////////////
 
     function frameShown(){
         return !!(map && !map.fits);
@@ -535,28 +517,6 @@
 
     function endDrag(){
         if(drag) drag();
-    }
-
-    var jump_frame = 0;
-
-    function jumpTo(where){
-        if(!frameShown()) return exitBirdview(undefined, where === 'top' ? 0 : Infinity);
-        cancelAnimationFrame(jump_frame);
-        var from = window.scrollY;
-        var to = where === 'top' ? 0 : Math.max(0, mapHeight() - windowSize().height);
-        var distance = Math.abs(to - from);
-        var duration = Math.min(3000, Math.max(300, distance / jump_speed * 1000));
-        var started = null;
-        function step(time){
-            if(!zoomedOut()) return;
-            if(started === null) started = time;
-            var progress = distance < 1 ? 1 : Math.min(1, (time - started) / duration);
-            var eased = progress < 0.5 ? 2 * progress * progress : 1 - Math.pow(-2 * progress + 2, 2) / 2;
-            window.scrollTo(window.scrollX, from + (to - from) * eased);
-            if(progress < 1) jump_frame = requestAnimationFrame(step);
-            else exitBirdview(undefined, where === 'top' ? 0 : Infinity);
-        }
-        jump_frame = requestAnimationFrame(step);
     }
 
     ////////////////////////////////////////////////////////////////////////
@@ -799,7 +759,7 @@
         var faded = [];
         var elements = Array.prototype.slice.call(body.querySelectorAll('*'));
         if(button) elements.push(button);
-        if(top_button) elements.push(top_button);
+        if(go_to_top) elements.push(go_to_top);
         elements.forEach(function(element){
             var style = getComputedStyle(element);
             if(style.position !== 'fixed' || style.display === 'none') return;
@@ -1038,14 +998,15 @@
         watch();
     }
 
-    // A click sets the zoom center. The jump buttons specify a scroll position.
-    function exitBirdview(screen_Y, scroll_Y){
+    // A click sets the zoom center
+    function exitBirdview(screen_Y){
         if(!zoomedOut()) return;
         endDrag();
         sync();
         var anchor = screen_Y === undefined ? windowSize().height / 2 : screen_Y;
         var point = bodyPointAt(anchor);
-        if(screen_Y === undefined && scroll_Y === undefined && frameShown()) scroll_Y = pageScrollAt(frameGeometry().progress);
+        var scroll_Y;
+        if(screen_Y === undefined && frameShown()) scroll_Y = pageScrollAt(frameGeometry().progress);
         go('closing');
         unwatch();
         fadeOverlay();
@@ -1147,13 +1108,10 @@
         if(e.type === 'click' && e.timeStamp < turned_on_at) return;
 
         if(e.type === 'click'){
-            var zone = e.target.closest && e.target.closest('[data-birdview-edge]');
             if(e.target.closest('.birdview_toggle')){
                 birdview.toggle();
-            }else if(e.target.closest('#birdview_auto_generated_top_button') && state === 'page'){
+            }else if(e.target.closest('#birdview_auto_generated_go_to_top') && state === 'page'){
                 scrollToTop();
-            }else if(zone && zoomedOut()){
-                jumpTo(zone.getAttribute('data-birdview-edge'));
             }else if(zoomedOut() && !onOverlayControl(e.target)){
                 exitBirdview(e.clientY);
             }
@@ -1181,7 +1139,7 @@
 
         // Tap to dive
         if(e.type === 'touchend' && zoomedOut() && touch.began >= turned_on_at && !touch.moved && touch.count === 1 && e.changedTouches.length === 1){
-            if(!onOverlayControl(e.target) && !e.target.closest('.birdview_toggle, [data-birdview-edge]')){
+            if(!onOverlayControl(e.target) && !e.target.closest('.birdview_toggle')){
                 e.preventDefault();
                 exitBirdview(touch.startY);
             }

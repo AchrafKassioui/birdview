@@ -150,7 +150,7 @@ birdview.resume();</code></pre>
 <pre><code>birdview.init({
     shortcut: 90,
     button: true,
-    top_button: true,
+    go_to_top: true,
     button_text: 'Birdview',
     adaptive_button: true,
     overlay: true,
@@ -159,7 +159,6 @@ birdview.resume();</code></pre>
     stiffness: 300,
     zoom: 0.2,
     titles: true,
-    jump_buttons: false,
     fade_fixed: true,
     callback_start: function(){},
     callback_end: function(){},
@@ -182,8 +181,8 @@ birdview.resume();</code></pre>
                 </li>
                 <li>
                     <span>
-                    <code>top_button</code>: <i>Boolean</i><br>
-                    Adds a button to the top of the page, beside the automatic Birdview button. Default value is <i>true</i>.
+                    <code>go_to_top</code>: <i>Boolean</i><br>
+                    Adds a button to scroll to the top of the page. Default value is <i>true</i>.
                     </span>
                 </li>
                 <li>
@@ -222,12 +221,6 @@ birdview.resume();</code></pre>
                     <span>
                     <code>titles</code>: <i>Boolean</i><br>
                     Shows titles next to the zoomed out page. Default value is <i>true</i>. Add a <code>data-birdview-title</code> attribute to the HTML elements you want to see in Birdview. Example: <code>&lt;h3 data-birdview-title="Options"&gt;Options&lt;/h3&gt;</code>
-                    </span>
-                </li>
-                <li>
-                    <span>
-                    <code>jump_buttons</code>: <i>Boolean</i><br>
-                    Shows buttons to go to the top and the end of the page. Default value is <i>false</i>.
                     </span>
                 </li>
                 <li>
