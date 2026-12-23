@@ -271,7 +271,7 @@ birdview.resume();</code></pre>
             <ul>
                 <li>
                     <span><code>callback_start</code>: <i>Function</i><br>
-                    Called when Birdview starts.</span>
+                    Called when Birdview starts. Optionally return a Promise to delay the zoom until the page is ready. If the Promise is rejected, Birdview cancels the zoom and plays a short bounce animation.</span>
                 </li>
                 <li>
                     <span><code>callback_end</code>: <i>Function</i><br>
