@@ -2,7 +2,7 @@
 //
 // Birdview.js
 // 3.0
-// Updated: 22 Dec 2026
+// Updated: 23 Dec 2026
 // Published: 20 May 2017
 //
 // www.achrafkassioui.com/birdview/
@@ -519,11 +519,12 @@
     //
     ////////////////////////////////////////////////////////////////////////
 
+    var labels = new Map();
     var titlesFrame = 0;
 
     function showTitles(){
         titlesFrame = 0;
-        if(zoomedOut()) flyTitles([]);
+        if(state === 'map') flyTitles([]);
     }
 
     // Titles follow their sections but stay the same size during the zoom
@@ -536,11 +537,15 @@
             titles.setAttribute('aria-hidden', 'true');
             html.appendChild(titles);
         }
-        titles.replaceChildren();
+        var previous = labels;
+        labels = new Map();
         titles.classList.toggle('birdview_on_dark', darkPage());
         var gap = settings.margin + 12;
         var width = page.left + map.x - 8 - gap;
-        if(width < 24) return flights;
+        if(width < 24){
+            titles.replaceChildren();
+            return flights;
+        }
         var now = spring.now;
         var end = path.length ? spring.target : now;
         var frame = body.getBoundingClientRect();
@@ -550,31 +555,63 @@
         var last = path[path.length - 1];
         var view_top = window.scrollY - 100;
         var view_bottom = window.scrollY + windowSize().height + 100;
-        var marked = body.querySelectorAll('[data-birdview-title]');
-        for(var i = 0; i < marked.length; i++){
-            var text = marked[i].getAttribute('data-birdview-title');
-            if(!text || !marked[i].getClientRects().length) continue;
-            var down = (marked[i].getBoundingClientRect().top - frame.top) / now.scale;
+        // Measure every section and moving title before changing any of them
+        var sections = [];
+        body.querySelectorAll('[data-birdview-title]').forEach(function(element){
+            var text = element.getAttribute('data-birdview-title');
+            if(!text || !element.getClientRects().length) return;
+            var down = (element.getBoundingClientRect().top - frame.top) / now.scale;
             if(path.length > 1){
                 var from = top + first.y - end.y + first.scale * down;
                 var to = top + last.y - end.y + last.scale * down;
-                if(Math.max(from, to) < view_top || Math.min(from, to) > view_bottom) continue;
+                if(Math.max(from, to) < view_top || Math.min(from, to) > view_bottom) return;
             }
-            var title = document.createElement('div');
-            title.className = 'birdview_title';
-            title.textContent = text;
-            title.style.top = (top + end.scale * down) + 'px';
+            var title = previous.get(element);
+            sections.push({ element: element, text: text, down: down, title: title, seen: title && !path.length ? title.getBoundingClientRect().top + window.scrollY : 0 });
+        });
+        var fragment = document.createDocumentFragment();
+        var reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
+        sections.forEach(function(section){
+            var title = section.title;
+            var destination = top + end.scale * section.down;
+            if(!title){
+                title = document.createElement('div');
+                title.className = 'birdview_title';
+                fragment.appendChild(title);
+            }else{
+                previous.delete(section.element);
+                var shift = section.seen - destination;
+                if(!path.length && Math.abs(shift) > 1 && !reduced) slide(title, shift);
+            }
+            labels.set(section.element, title);
+            if(title.textContent !== section.text) title.textContent = section.text;
+            title.style.top = destination + 'px';
             title.style.left = left + 'px';
             title.style.width = width + 'px';
-            titles.appendChild(title);
-            if(path.length < 2) continue;
+            if(path.length < 2) return;
             var keyframes = path.map(function(point){
-                return { transform: 'translate(' + (point.x - end.x) + 'px, ' + (point.y - end.y + (point.scale - end.scale) * down) + 'px)' };
+                return { transform: 'translate(' + (point.x - end.x) + 'px, ' + (point.y - end.y + (point.scale - end.scale) * section.down) + 'px)' };
             });
             flights.push(title.animate(keyframes, { duration: (path.length - 1) / 60 * 1000, easing: 'linear' }));
-        }
+        });
+        previous.forEach(function(title){ title.remove(); });
+        titles.appendChild(fragment);
         titles.style.height = html.style.height;
         return flights;
+    }
+
+    // Move a title from where it is on screen to its new place
+    function slide(title, shift){
+        var correction = title.animate([
+            { transform: 'translateY(' + shift + 'px)' },
+            { transform: 'translateY(0px)' }
+        ], { duration: 240, easing: 'ease-in-out' });
+        // Give the browser a frame to paint the starting position after layout.
+        correction.pause();
+        requestAnimationFrame(function(){
+            if(state === 'map') correction.play();
+            else correction.cancel();
+        });
     }
 
     function scheduleTitles(){
@@ -584,6 +621,7 @@
     function removeTitles(){
         cancelAnimationFrame(titlesFrame);
         titlesFrame = 0;
+        labels.clear();
         if(titles) titles.remove();
         titles = null;
     }
@@ -855,7 +893,8 @@
         if(zoomedOut()){
             go('map');
             render();
-            showTitles();
+            remap();
+            if(!titlesFrame) showTitles();
             handToScroll();
         }else{
             go('page');
@@ -926,6 +965,8 @@
         if(from_page) measurePage();
         origin.page = window.scrollY;
         go('opening');
+        // Block clicks beneath the overlay before the first layout measurement.
+        if(settings.overlay) body.inert = true;
         if(from_page) measureEnds();
         var middle = windowSize().height / 2;
         var point = bodyPointAt(middle);
@@ -936,8 +977,6 @@
         if(frameShown()) scrollAndHold(clampScroll(progressAt(origin.page) * (height - windowSize().height), height));
         else scrollAndHold(clampScroll(page.top + map.y + map.scale * point - middle, height));
         origin.map = window.scrollY;
-        // Prevent clicks on the page beneath the Birdview overlay
-        if(settings.overlay) body.inert = true;
         map_still = false;
         showOverlay();
         fadeFixedElements(true);
@@ -1001,7 +1040,8 @@
     }
 
     function remap(){
-        if(!zoomedOut()) return;
+        // Keep the page and labels on the same animation until the zoom lands.
+        if(state !== 'map') return;
         var resized = sizes() !== mapped_for;
         if(!resized && window.innerHeight === mapped_height) return;
         mapped_height = window.innerHeight;
