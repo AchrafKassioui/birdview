@@ -2,7 +2,7 @@
 //
 // Birdview.js
 // 3.1
-// Updated: 23 Dec 2026
+// Updated: 24 Dec 2026
 // Published: 20 May 2017
 //
 // www.achrafkassioui.com/birdview/
@@ -141,6 +141,7 @@
             go_to_top = document.createElement('button');
             go_to_top.type = 'button';
             go_to_top.id = 'birdview_auto_generated_go_to_top';
+            go_to_top.className = 'birdview_at_top';
             go_to_top.title = 'Top of the page';
             go_to_top.setAttribute('aria-label', go_to_top.title);
             html.appendChild(go_to_top);
