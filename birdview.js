@@ -1215,7 +1215,9 @@
             if(Object.prototype.hasOwnProperty.call(defaults, prop)) extended[prop] = defaults[prop];
         }
         for(prop in options){
-            if(Object.prototype.hasOwnProperty.call(options, prop)) extended[prop] = options[prop];
+            if(!Object.prototype.hasOwnProperty.call(options, prop)) continue;
+            if(!Object.prototype.hasOwnProperty.call(defaults, prop)) console.warn('Birdview: unknown setting "' + prop + '"');
+            extended[prop] = options[prop];
         }
         return extended;
     }
