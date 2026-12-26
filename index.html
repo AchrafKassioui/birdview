@@ -271,21 +271,42 @@ birdview.resume();</code></pre>
             <ul>
                 <li>
                     <span><code>callbackStart</code>: <i>Function</i><br>
-                    Called when Birdview starts. Optionally return a Promise to delay the zoom until the page is ready. If the Promise is rejected, Birdview cancels the zoom and plays a short bounce animation.</span>
+                    Called before Birdview zooms out.</span>
                 </li>
                 <li>
                     <span><code>callbackEnd</code>: <i>Function</i><br>
                     Called when Birdview ends.</span>
                 </li>
+                <li id="page-state">
+                    <span><code>birdview_on</code>: <i>CSS class</i><br>
+                    Added to <code>&lt;html&gt;</code> before <code>callbackStart</code> and removed when the page returns to full size.</span>
+                </li>
             </ul>
             <p>
-                An example usage is to pause work during Birdview:
+                <strong>Synchronous</strong><br>
+                Birdview zooms out as soon as <code>callbackStart</code> returns.
             </p>
+
 <pre><code>birdview.init({
-    callbackStart: function(){ pauseLoading = true; },
-    callbackEnd: function(){ pauseLoading = false; }
+    callbackStart: function(){ pauseVideoLoading = true; },
+    callbackEnd: function(){ pauseVideoLoading = false; }
 });</code></pre>
-            <p>Birdview adds the <code>birdview_on</code> class to <code>&lt;html&gt;</code> when the page starts zooming out and removes it when the page returns to full size.</p>
+
+            <p>
+                <strong>Asynchronous</strong><br>
+                An <code>async</code> callback returns a Promise. Birdview waits for it to resolve before zooming out.
+                If it rejects, Birdview cancels the zoom and plays a short bounce animation.
+            </p>
+
+<pre><code>birdview.init({
+    callbackStart: async function(){
+        await showPosters();
+    },
+    callbackEnd: function(){ showVideos(); }
+});</code></pre>
+            <p>
+                In this example, <code>showPosters()</code> must return a Promise that resolves when the posters are ready.
+            </p>
         </section>
 
 <!-- - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - HOW IT WORKS -->
