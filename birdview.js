@@ -1,8 +1,8 @@
 ////////////////////////////////////////////////////////////////////////
 //
 // Birdview.js
-// 3.1
-// Updated: 24 Dec 2026
+// 3.2
+// Updated: 26 Dec 2026
 // Published: 20 May 2017
 //
 // www.achrafkassioui.com/birdview/
@@ -48,9 +48,9 @@
     var html = document.documentElement;
     var body = document.body;
     var overlay;
-    var go_to_top;
+    var goToTop;
     var button;
-    var page_watcher;
+    var pageWatcher;
     var titles;
 
     // state machine: page, opening, map, closing. Changed by go()
@@ -62,7 +62,7 @@
 
     var fades = [];
 
-    var turned_on_at = 0;
+    var turnedOnAt = 0;
 
     // Initial scroll positions of the page and the map
     var origin = { page: 0, map: 0 };
@@ -92,7 +92,7 @@
     var drag = null;
 
     // Give Safari a frame to draw the initial scale on long pages
-    var wait_first_frame = true;
+    var waitFirstFrame = true;
 
     var supports = 'ResizeObserver' in window && 'closest' in Element.prototype;
 
@@ -103,24 +103,24 @@
     ////////////////////////////////////////////////////////////////////////
 
     // Private settings
-    var origin_X = 50;           // horizontal alignment of the map (0 left, 50 center, 100 right)
-    var min_fit = 0.85;          // minimum fraction of the requested zoom allowed to fit the page
+    var originX = 50;           // horizontal alignment of the map (0 left, 50 center, 100 right)
+    var minFit = 0.85;          // minimum fraction of the requested zoom allowed to fit the page
     
     var defaults = {
         shortcut: 90,             // keyboard shortcut (90 for Z)
         button: true,             // show the built-in button
-        button_text: 'Birdview',  // button label
-        go_to_top: true,          // show a button to the top of the page beside the built-in button
-        adaptive_button: true,    // use a light button on dark backgrounds
+        buttonText: 'Birdview',   // button label
+        goToTop: true,            // show a button to the top of the page beside the built-in button
+        adaptiveButton: true,     // use a light button on dark backgrounds
         overlay: true,            // show the overlay and its controls
-        overlay_transition: 0.3,  // fade duration in seconds
+        overlayTransition: 0.3,   // fade duration in seconds
         margin: 8,                // overlay margin in pixels
         stiffness: 300,           // higher values speed up the spring, 0 skips the animation
         zoom: 0.20,               // map scale for long pages (0.20 for 20%)
         titles: true,             // show section titles from data-birdview-title
-        fade_fixed: true,         // fade out fixed elements while viewing the map
-        callback_start: null,     // called before zooming out, optionally returns a Promise for Birdview to await
-        callback_end: null,       // called when the page returns to full size
+        fadeFixed: true,          // fade out fixed elements while viewing the map
+        callbackStart: null,      // called before zooming out, optionally returns a Promise for Birdview to await
+        callbackEnd: null,        // called when the page returns to full size
         touch: true               // enable pinch and tap gestures
     };
 
@@ -133,47 +133,47 @@
     function createButtons(){
         button = document.createElement('button');
         button.type = 'button';
-        button.innerText = settings.button_text;
+        button.innerText = settings.buttonText;
         button.id = 'birdview_auto_generated_button';
         button.classList.add('birdview_toggle');
         html.appendChild(button);
-        if(settings.go_to_top){
-            go_to_top = document.createElement('button');
-            go_to_top.type = 'button';
-            go_to_top.id = 'birdview_auto_generated_go_to_top';
-            go_to_top.className = 'birdview_at_top';
-            go_to_top.title = 'Top of the page';
-            go_to_top.setAttribute('aria-label', go_to_top.title);
-            html.appendChild(go_to_top);
+        if(settings.goToTop){
+            goToTop = document.createElement('button');
+            goToTop.type = 'button';
+            goToTop.id = 'birdview_auto_generated_go_to_top';
+            goToTop.className = 'birdview_at_top';
+            goToTop.title = 'Top of the page';
+            goToTop.setAttribute('aria-label', goToTop.title);
+            html.appendChild(goToTop);
         }
         updateButtons();
 
         window.addEventListener('scroll', updateButtons, {passive: true});
         window.addEventListener('resize', updateButtons);
-        page_watcher = new ResizeObserver(updateButtons);
-        page_watcher.observe(body);
-        page_watcher.observe(button, {box: 'border-box'});
-        if(settings.adaptive_button) followBackdrop();
+        pageWatcher = new ResizeObserver(updateButtons);
+        pageWatcher.observe(body);
+        pageWatcher.observe(button, {box: 'border-box'});
+        if(settings.adaptiveButton) followBackdrop();
     }
 
     function updateButtons(){
         if(!button || state !== 'page') return;
         button.classList.toggle('birdview_page_fits', pageFits());
-        if(!go_to_top) return;
-        go_to_top.classList.toggle('birdview_at_top', window.scrollY <= 0);
+        if(!goToTop) return;
+        goToTop.classList.toggle('birdview_at_top', window.scrollY <= 0);
         // Beside the Birdview button, whatever its text
-        go_to_top.style.right = html.clientWidth - button.getBoundingClientRect().left + 8 + 'px';
+        goToTop.style.right = html.clientWidth - button.getBoundingClientRect().left + 8 + 'px';
     }
 
     function removeButtons(){
         if(!button) return;
         window.removeEventListener('scroll', updateButtons, {passive: true});
         window.removeEventListener('resize', updateButtons);
-        page_watcher.disconnect();
+        pageWatcher.disconnect();
         button.remove();
-        if(go_to_top) go_to_top.remove();
+        if(goToTop) goToTop.remove();
         button = null;
-        go_to_top = null;
+        goToTop = null;
     }
 
     function scrollToTop(){
@@ -209,7 +209,7 @@
             }
         }
         button.classList.toggle('birdview_on_dark', dark);
-        if(go_to_top) go_to_top.classList.toggle('birdview_on_dark', dark);
+        if(goToTop) goToTop.classList.toggle('birdview_on_dark', dark);
     }
 
     function checkBackdrop(){
@@ -249,7 +249,7 @@
         if(!overlay){
             overlay = document.createElement('div');
             overlay.id = 'birdview_auto_generated_overlay';
-            overlay.style.setProperty('--birdview-fade', settings.overlay_transition + 's');
+            overlay.style.setProperty('--birdview-fade', settings.overlayTransition + 's');
             overlay.style.setProperty('--birdview-margin', settings.margin + 'px');
             html.appendChild(overlay);
             overlay.offsetHeight;
@@ -317,7 +317,7 @@
     // The frame fades out with the overlay
     function fadeOverlay(){
         if(!overlay) return;
-        clearTimeout(frame_timer);
+        clearTimeout(frameTimer);
         var children = Array.prototype.slice.call(overlay.children);
         for(var i = 0; i < children.length; i++){
             if(!children[i].classList.contains('birdview_frame')) children[i].remove();
@@ -367,7 +367,7 @@
     function placeEdges(){
         if(!overlay || !map) return;
         var width = page.offsetWidth * map.scale;
-        var right = (html.clientWidth - width) * origin_X / 100 + width - settings.margin;
+        var right = (html.clientWidth - width) * originX / 100 + width - settings.margin;
         overlay.style.setProperty('--birdview-map-right', right + 'px');
         overlay.style.setProperty('--birdview-map-left', (right - width) + 'px');
         overlay.classList.toggle('birdview_fits', map.fits);
@@ -379,9 +379,9 @@
     }
 
     // Viewport height with the browser toolbars visible
-    var frame_visible = 0;
-    var map_still = false;
-    var scroll_timeline = !!(window.CSS && CSS.supports && CSS.supports('animation-timeline: scroll()'));
+    var frameVisible = 0;
+    var mapStill = false;
+    var scrollTimeline = !!(window.CSS && CSS.supports && CSS.supports('animation-timeline: scroll()'));
 
     function smallestWindowHeight(){
         var probe = document.createElement('div');
@@ -393,7 +393,7 @@
     }
 
     function frameGeometry(){
-        var visible = frame_visible || windowSize().height;
+        var visible = frameVisible || windowSize().height;
         var height = visible * map.scale;
         var range = Math.max(1, Math.ceil(mapHeight()) - window.innerHeight);
         return {
@@ -409,9 +409,9 @@
         return progress * Math.max(0, pageHeight() - windowSize().height);
     }
 
-    function progressAt(page_scroll){
+    function progressAt(pageScroll){
         var range = pageHeight() - windowSize().height;
-        return range > 0 ? Math.min(1, Math.max(0, page_scroll / range)) : 0;
+        return range > 0 ? Math.min(1, Math.max(0, pageScroll / range)) : 0;
     }
 
     function placeFrame(progress, geometry){
@@ -420,22 +420,22 @@
         var frame = overlay.querySelector('.birdview_frame');
         if(!frame) return;
         // The CSS scroll animation moves the frame, except while zooming or dragging
-        var placed = typeof progress === 'number' || !scroll_timeline || !map_still;
+        var placed = typeof progress === 'number' || !scrollTimeline || !mapStill;
         if(placed) frame.style.setProperty('transform', 'translateY(' + ((typeof progress === 'number' ? progress : geometry.progress) * geometry.travel) + 'px)', 'important');
         else frame.style.removeProperty('transform');
         var height = geometry.height + 'px';
         if(overlay.style.getPropertyValue('--birdview-frame-height') !== height) overlay.style.setProperty('--birdview-frame-height', height);
     }
 
-    var frame_timer = 0;
+    var frameTimer = 0;
     var preparing = null;
     var pending = null;
     var nudging = false;
 
     function showFrameLater(duration){
-        clearTimeout(frame_timer);
+        clearTimeout(frameTimer);
         if(!zoomedOut()) return;
-        frame_timer = setTimeout(function(){
+        frameTimer = setTimeout(function(){
             if(zoomedOut() && overlay) overlay.classList.add('frame_ready');
         }, duration * 0.4);
     }
@@ -444,10 +444,10 @@
     function handToScroll(tries){
         tries = tries || 0;
         var frame = overlay && overlay.querySelector('.birdview_frame');
-        var drawn = frame && scroll_timeline && frame.getAnimations ? frame.getAnimations()[0] : null;
+        var drawn = frame && scrollTimeline && frame.getAnimations ? frame.getAnimations()[0] : null;
         var agreed = !drawn || !drawn.effect || Math.abs((drawn.effect.getComputedTiming().progress || 0) - frameGeometry().progress) < 0.0005;
         if(agreed || tries > 10){
-            map_still = true;
+            mapStill = true;
             placeFrame();
             return;
         }
@@ -463,35 +463,35 @@
         var frame = e.currentTarget;
         // Measure once for the entire drag
         var geometry = frameGeometry();
-        var drawn = scroll_timeline && frame.getAnimations ? frame.getAnimations()[0] : null;
+        var drawn = scrollTimeline && frame.getAnimations ? frame.getAnimations()[0] : null;
         // Start the drag where the frame appears on screen
-        if(drawn && drawn.effect && map_still) geometry.progress = drawn.effect.getComputedTiming().progress || 0;
-        var start_Y = e.clientY;
-        var start_scroll = window.scrollY;
+        if(drawn && drawn.effect && mapStill) geometry.progress = drawn.effect.getComputedTiming().progress || 0;
+        var startY = e.clientY;
+        var startScroll = window.scrollY;
         var offset = 0;
         var moved = false;
         frame.setPointerCapture(e.pointerId);
         frame.classList.add('dragging');
         placeFrame(geometry.progress, geometry);
         // Use the latest pointer position at each refresh
-        var pointer_Y = start_Y;
-        var drag_frame = 0;
+        var pointerY = startY;
+        var dragFrame = 0;
         function move(event){
-            if(Math.abs(event.clientY - start_Y) > 3) moved = true;
-            pointer_Y = event.clientY;
-            if(!drag_frame) drag_frame = requestAnimationFrame(follow);
+            if(Math.abs(event.clientY - startY) > 3) moved = true;
+            pointerY = event.clientY;
+            if(!dragFrame) dragFrame = requestAnimationFrame(follow);
         }
         function follow(){
-            drag_frame = 0;
-            var progress = Math.min(1, Math.max(0, geometry.progress + (pointer_Y - start_Y) / geometry.travel));
-            offset = progress * geometry.range - start_scroll;
+            dragFrame = 0;
+            var progress = Math.min(1, Math.max(0, geometry.progress + (pointerY - startY) / geometry.travel));
+            offset = progress * geometry.range - startScroll;
             body.style.transform = transformOf({ scale: spring.now.scale, x: spring.now.x, y: spring.now.y - offset });
             if(titles) titles.style.transform = 'translateY(' + (-offset) + 'px)';
             placeFrame(progress, geometry);
         }
         function finish(){
-            if(drag_frame){
-                cancelAnimationFrame(drag_frame);
+            if(dragFrame){
+                cancelAnimationFrame(dragFrame);
                 follow();
             }
             drag = null;
@@ -500,7 +500,7 @@
             frame.removeEventListener('pointerup', release, false);
             frame.removeEventListener('pointercancel', release, false);
             if(offset){
-                window.scrollTo(window.scrollX, start_scroll + offset);
+                window.scrollTo(window.scrollX, startScroll + offset);
                 render();
                 if(titles) titles.style.transform = '';
             }
@@ -561,8 +561,8 @@
         var top = frame.top + window.scrollY + end.y - now.y;
         var first = path[0];
         var last = path[path.length - 1];
-        var view_top = window.scrollY - 100;
-        var view_bottom = window.scrollY + windowSize().height + 100;
+        var viewTop = window.scrollY - 100;
+        var viewBottom = window.scrollY + windowSize().height + 100;
         // Measure every section and moving title before changing any of them
         var sections = [];
         body.querySelectorAll('[data-birdview-title]').forEach(function(element){
@@ -572,7 +572,7 @@
             if(path.length > 1){
                 var from = top + first.y - end.y + first.scale * down;
                 var to = top + last.y - end.y + last.scale * down;
-                if(Math.max(from, to) < view_top || Math.min(from, to) > view_bottom) return;
+                if(Math.max(from, to) < viewTop || Math.min(from, to) > viewBottom) return;
             }
             var title = previous.get(element);
             sections.push({ element: element, text: text, down: down, title: title, seen: title && !path.length ? title.getBoundingClientRect().top + window.scrollY : 0 });
@@ -681,13 +681,13 @@
     }
 
     function fitScale(){
-        return ((frame_visible || smallestWindowHeight()) - edge() * 2) / pageHeight();
+        return ((frameVisible || smallestWindowHeight()) - edge() * 2) / pageHeight();
     }
 
     // If the page almost fits, zoom out a little further to avoid a short scroll
     function mapScale(){
         var fit = fitScale();
-        return Math.min(1, fit >= settings.zoom * min_fit ? fit : settings.zoom);
+        return Math.min(1, fit >= settings.zoom * minFit ? fit : settings.zoom);
     }
 
     function mapZoom(){
@@ -695,7 +695,7 @@
         return {
             scale: scale,
             fits: scale <= fitScale() + 0.0001,
-            x: (html.clientWidth - page.offsetWidth * scale) * origin_X / 100 - page.left,
+            x: (html.clientWidth - page.offsetWidth * scale) * originX / 100 - page.left,
             y: page.top * scale - page.top + Math.max(edge(), (windowSize().height - pageHeight() * scale) / 2)
         };
     }
@@ -704,14 +704,14 @@
         return Math.max(pageHeight() * map.scale + edge() * 2, windowSize().height);
     }
 
-    function clampScroll(scroll_Y, document_height){
-        return Math.round(Math.min(Math.max(scroll_Y, 0), Math.max(0, document_height - windowSize().height)));
+    function clampScroll(scrollY, documentHeight){
+        return Math.round(Math.min(Math.max(scrollY, 0), Math.max(0, documentHeight - windowSize().height)));
     }
 
     // Convert a screen position to a point in the unscaled body
-    function bodyPointAt(screen_Y){
+    function bodyPointAt(screenY){
         var top = page.top + spring.now.y - window.scrollY;
-        return (screen_Y - top) / spring.now.scale;
+        return (screenY - top) / spring.now.scale;
     }
 
     function atNativeScale(){
@@ -730,16 +730,16 @@
     //
     ////////////////////////////////////////////////////////////////////////
 
-    function setLayout(next, document_height){
+    function setLayout(next, documentHeight){
         var on = next === 'map';
         body.style.position = on ? 'absolute' : '';
         body.style.top = on ? page.offset + 'px' : '';
         body.style.left = on ? '0' : '';
         body.style.width = on ? page.width : '';
-        html.style.height = on ? Math.ceil(document_height) + 'px' : '';
+        html.style.height = on ? Math.ceil(documentHeight) + 'px' : '';
         // Keep the browser from adjusting the scroll position as the layout changes
         html.style.overflowAnchor = on ? 'none' : '';
-        return Math.ceil(document_height);
+        return Math.ceil(documentHeight);
     }
 
     ////////////////////////////////////////////////////////////////////////
@@ -751,7 +751,7 @@
     // A transform on the <body> breaks position: fixed
     // See: https://www.achrafkassioui.com/blog/position-fixed-and-css-transforms/
     function fadeFixedElements(out){
-        if(!settings.fade_fixed) return;
+        if(!settings.fadeFixed) return;
         if(!out){
             fades.forEach(function(fade){
                 if(fade.playbackRate > 0) fade.reverse();
@@ -761,7 +761,7 @@
         var faded = [];
         var elements = Array.prototype.slice.call(body.querySelectorAll('*'));
         if(button) elements.push(button);
-        if(go_to_top) elements.push(go_to_top);
+        if(goToTop) elements.push(goToTop);
         elements.forEach(function(element){
             var style = getComputedStyle(element);
             if(style.position !== 'fixed' || style.display === 'none') return;
@@ -772,7 +772,7 @@
                 if(fading.playbackRate < 0) fading.reverse();
                 return;
             }
-            var fade = element.animate([{ opacity: 0 }], { duration: settings.overlay_transition * 1000, easing: 'ease', fill: 'forwards' });
+            var fade = element.animate([{ opacity: 0 }], { duration: settings.overlayTransition * 1000, easing: 'ease', fill: 'forwards' });
             fade.onfinish = function(){
                 if(fade.playbackRate > 0) return;
                 fade.cancel();
@@ -827,7 +827,7 @@
         return true;
     }
 
-    // If callback_start returns a promise, the zoom waits for it
+    // If callbackStart returns a promise, the zoom waits for it
     function flyWhenReady(target){
         var ready = preparing;
         preparing = null;
@@ -876,7 +876,7 @@
             if(spring.started === zoom) land();
         };
         // Start the page and title animations together after the first paint
-        if(!wait_first_frame) return releaseOverlay();
+        if(!waitFirstFrame) return releaseOverlay();
         var together = spring.animations.slice();
         together.forEach(function(animation){ animation.pause(); });
         spring.frame = requestAnimationFrame(function(){
@@ -950,8 +950,8 @@
         if(next === 'page') restorePage();
         html.classList.toggle('birdview_on', next !== 'page');
         updateButtons();
-        if(was === 'page' && next !== 'page' && settings.callback_start) preparing = settings.callback_start();
-        if(was !== 'page' && next === 'page' && settings.callback_end) settings.callback_end();
+        if(was === 'page' && next !== 'page' && settings.callbackStart) preparing = settings.callbackStart();
+        if(was !== 'page' && next === 'page' && settings.callbackEnd) settings.callbackEnd();
     }
 
     function restorePage(){
@@ -1001,23 +1001,23 @@
     function enterBirdview(){
         if(zoomedOut() || nudging || (state === 'page' && pageFits())) return;
         sync();
-        var from_page = state === 'page';
-        if(from_page) measurePage();
+        var fromPage = state === 'page';
+        if(fromPage) measurePage();
         origin.page = window.scrollY;
         go('opening');
         // Block clicks beneath the overlay before the first layout measurement.
         if(settings.overlay) body.inert = true;
-        if(from_page) measureEnds();
+        if(fromPage) measureEnds();
         var middle = windowSize().height / 2;
         var point = bodyPointAt(middle);
-        turned_on_at = performance.now();
-        frame_visible = smallestWindowHeight();
+        turnedOnAt = performance.now();
+        frameVisible = smallestWindowHeight();
         map = mapZoom();
         var height = setLayout('map', mapHeight());
         if(frameShown()) scrollAndHold(clampScroll(progressAt(origin.page) * (height - windowSize().height), height));
         else scrollAndHold(clampScroll(page.top + map.y + map.scale * point - middle, height));
         origin.map = window.scrollY;
-        map_still = false;
+        mapStill = false;
         showOverlay();
         fadeFixedElements(true);
         flyWhenReady(map);
@@ -1025,30 +1025,30 @@
     }
 
     // A click sets the zoom center
-    function exitBirdview(screen_Y){
+    function exitBirdview(screenY){
         if(!zoomedOut()) return;
         endDrag();
         // Nothing has moved yet: stay exactly in place
-        if(pending) screen_Y = windowSize().height / 2;
+        if(pending) screenY = windowSize().height / 2;
         sync();
-        var anchor = screen_Y === undefined ? windowSize().height / 2 : screen_Y;
+        var anchor = screenY === undefined ? windowSize().height / 2 : screenY;
         var point = bodyPointAt(anchor);
-        var scroll_Y;
-        if(screen_Y === undefined && frameShown()) scroll_Y = pageScrollAt(frameGeometry().progress);
+        var scrollY;
+        if(screenY === undefined && frameShown()) scrollY = pageScrollAt(frameGeometry().progress);
         go('closing');
         unwatch();
         fadeOverlay();
-        var unmoved = screen_Y === undefined && Math.abs(window.scrollY - origin.map) < 1;
+        var unmoved = screenY === undefined && Math.abs(window.scrollY - origin.map) < 1;
         var height = setLayout('map', pageHeight());
-        if(scroll_Y !== undefined) scrollAndHold(clampScroll(scroll_Y, height));
+        if(scrollY !== undefined) scrollAndHold(clampScroll(scrollY, height));
         else scrollAndHold(unmoved ? origin.page : clampScroll(page.top + point - anchor, height));
         fly({ scale: 1, x: 0, y: 0 });
     }
 
     // Offset the page by the scroll distance to keep it still on screen
-    function scrollAndHold(scroll_Y){
+    function scrollAndHold(scrollY){
         var before = window.scrollY;
-        window.scrollTo(window.scrollX, scroll_Y);
+        window.scrollTo(window.scrollX, scrollY);
         spring.now.y += window.scrollY - before;
         render();
     }
@@ -1059,20 +1059,20 @@
     //
     ////////////////////////////////////////////////////////////////////////
 
-    var mapped_for = null;
-    var mapped_height = 0;
+    var mappedFor = null;
+    var mappedHeight = 0;
 
     function sizes(){
         return [html.clientWidth, body.offsetHeight].join();
     }
 
     function watch(){
-        mapped_for = sizes();
-        mapped_height = window.innerHeight;
+        mappedFor = sizes();
+        mappedHeight = window.innerHeight;
         watcher = new ResizeObserver(remap);
         watcher.observe(body);
         window.addEventListener('resize', remap, false);
-        if(!scroll_timeline) window.addEventListener('scroll', placeFrame, { passive: true });
+        if(!scrollTimeline) window.addEventListener('scroll', placeFrame, { passive: true });
     }
 
     function unwatch(){
@@ -1085,13 +1085,13 @@
     function remap(){
         // Keep the page and labels on the same animation until the zoom lands.
         if(state !== 'map') return;
-        var resized = sizes() !== mapped_for;
-        if(!resized && window.innerHeight === mapped_height) return;
-        mapped_height = window.innerHeight;
-        frame_visible = smallestWindowHeight();
+        var resized = sizes() !== mappedFor;
+        if(!resized && window.innerHeight === mappedHeight) return;
+        mappedHeight = window.innerHeight;
+        frameVisible = smallestWindowHeight();
         // A change in viewport height alone may only affect the frame
         if(!resized && Math.abs(mapScale() - map.scale) < 0.0001) return placeFrame();
-        mapped_for = sizes();
+        mappedFor = sizes();
         var middle = windowSize().height / 2;
         var point = bodyPointAt(middle);
         // Keep the same point in the middle of the window as the page resizes
@@ -1133,7 +1133,7 @@
             }
         }
 
-        if(e.type === 'click' && e.timeStamp < turned_on_at) return;
+        if(e.type === 'click' && e.timeStamp < turnedOnAt) return;
 
         if(e.type === 'click'){
             if(e.target.closest('.birdview_toggle')){
@@ -1166,7 +1166,7 @@
         }
 
         // Tap to dive
-        if(e.type === 'touchend' && zoomedOut() && touch.began >= turned_on_at && !touch.moved && touch.count === 1 && e.changedTouches.length === 1){
+        if(e.type === 'touchend' && zoomedOut() && touch.began >= turnedOnAt && !touch.moved && touch.count === 1 && e.changedTouches.length === 1){
             if(!onOverlayControl(e.target) && !e.target.closest('.birdview_toggle')){
                 e.preventDefault();
                 exitBirdview(touch.startY);

@@ -12,6 +12,10 @@ Visit [**achrafkassioui.com/birdview**](https://www.achrafkassioui.com/birdview/
 
 ## Change Log
 
+### 3.2
+
+- Settings use camelCase.
+
 ### 3.1
 
 - Better frame dragging performance on macOS Safari.

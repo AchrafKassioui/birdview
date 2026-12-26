@@ -61,7 +61,7 @@
         <section id="download">
             <h3><a href="/" rel="author">Achraf Kassioui</a></h3>
 
-            <p>Updated <time datetime="2026-12-24">24 Dec 2026</time>. <a href="https://github.com/AchrafKassioui/birdview#change-log">Change&nbsp;log</a></p>
+            <p>Updated <time datetime="2026-12-26">26 Dec 2026</time>. <a href="https://github.com/AchrafKassioui/birdview#change-log">Change&nbsp;log</a></p>
 
             <a class="download_button" href="birdview.js">birdview.js</a>
             <a class="download_button" href="birdview.css">birdview.css</a>
@@ -150,18 +150,18 @@ birdview.resume();</code></pre>
 <pre><code>birdview.init({
     shortcut: 90,
     button: true,
-    go_to_top: true,
-    button_text: 'Birdview',
-    adaptive_button: true,
+    goToTop: true,
+    buttonText: 'Birdview',
+    adaptiveButton: true,
     overlay: true,
-    overlay_transition: 0.3,
+    overlayTransition: 0.3,
     margin: 8,
     stiffness: 300,
     zoom: 0.2,
     titles: true,
-    fade_fixed: true,
-    callback_start: function(){},
-    callback_end: function(){},
+    fadeFixed: true,
+    callbackStart: function(){},
+    callbackEnd: function(){},
     touch: true
 });</code></pre>
 
@@ -181,13 +181,13 @@ birdview.resume();</code></pre>
                 </li>
                 <li>
                     <span>
-                    <code>go_to_top</code>: <i>Boolean</i><br>
+                    <code>goToTop</code>: <i>Boolean</i><br>
                     Adds a button to scroll to the top of the page. Default value is <i>true</i>.
                     </span>
                 </li>
                 <li>
                     <span>
-                    <code>button_text</code>: <i>String</i><br>
+                    <code>buttonText</code>: <i>String</i><br>
                     Default Birdview button text.
                     </span>
                 </li>
@@ -244,24 +244,24 @@ birdview.resume();</code></pre>
                 </li>
                 <li>
                     <span>
-                    <code>overlay_transition</code>: <i>Number</i><br>
+                    <code>overlayTransition</code>: <i>Number</i><br>
                     Default value is <i>0.3</i>.<br>
-                    <button class="options_button set" onclick="birdview.init({overlay_transition: 0}); birdview.toggle();">No fade</button>
-                    <button class="options_button set" onclick="birdview.init({overlay_transition: 1}); birdview.toggle();">1 second</button>
+                    <button class="options_button set" onclick="birdview.init({overlayTransition: 0}); birdview.toggle();">No fade</button>
+                    <button class="options_button set" onclick="birdview.init({overlayTransition: 1}); birdview.toggle();">1 second</button>
                     <button class="options_button reset">Reset</button>
                     </span>
                 </li>
                 <li>
                     <span>
-                    <code>fade_fixed</code>: <i>Boolean</i><br>
+                    <code>fadeFixed</code>: <i>Boolean</i><br>
                     Fixed position elements are tricky to handle with CSS transforms. This fades them out during Birdview. Default value is <i>true</i>.<br>
-                    <button class="options_button set" onclick="birdview.init({fade_fixed: false}); birdview.toggle();">Disable Fade Fixed</button>
+                    <button class="options_button set" onclick="birdview.init({fadeFixed: false}); birdview.toggle();">Disable Fade Fixed</button>
                     <button class="options_button reset">Reset</button>
                     </span>
                 </li>
                 <li>
                     <span>
-                    <code>adaptive_button</code>: <i>Boolean</i><br>
+                    <code>adaptiveButton</code>: <i>Boolean</i><br>
                     Adapts the automatic Birdview button to light and dark backgrounds. Default value is <i>true</i>.
                     </span>
                 </li>
@@ -270,11 +270,11 @@ birdview.resume();</code></pre>
             <h4 id="callbacks">3. Callbacks</h4>
             <ul>
                 <li>
-                    <span><code>callback_start</code>: <i>Function</i><br>
+                    <span><code>callbackStart</code>: <i>Function</i><br>
                     Called when Birdview starts. Optionally return a Promise to delay the zoom until the page is ready. If the Promise is rejected, Birdview cancels the zoom and plays a short bounce animation.</span>
                 </li>
                 <li>
-                    <span><code>callback_end</code>: <i>Function</i><br>
+                    <span><code>callbackEnd</code>: <i>Function</i><br>
                     Called when Birdview ends.</span>
                 </li>
             </ul>
@@ -282,8 +282,8 @@ birdview.resume();</code></pre>
                 An example usage is to pause work during Birdview:
             </p>
 <pre><code>birdview.init({
-    callback_start: function(){ pauseLoading = true; },
-    callback_end: function(){ pauseLoading = false; }
+    callbackStart: function(){ pauseLoading = true; },
+    callbackEnd: function(){ pauseLoading = false; }
 });</code></pre>
             <p>Birdview adds the <code>birdview_on</code> class to <code>&lt;html&gt;</code> when the page starts zooming out and removes it when the page returns to full size.</p>
         </section>
@@ -296,7 +296,7 @@ birdview.resume();</code></pre>
             <ul>
                 <li>The page scrolls with the window, not inside its own scrolling container.</li>
                 <li>The content is inside the <code>body</code>, centered horizontally.</li>
-                <li>Elements with <code>position: fixed</code> don't stay fixed inside a transform. Birdview fades them out by default (<code>fade_fixed</code>). See <a href="See: https://www.achrafkassioui.com/blog/position-fixed-and-css-transforms/">Position Fixed and CSS Transforms</a>.</li>
+                <li>Elements with <code>position: fixed</code> don't stay fixed inside a transform. Birdview fades them out by default (<code>fadeFixed</code>). See <a href="See: https://www.achrafkassioui.com/blog/position-fixed-and-css-transforms/">Position Fixed and CSS Transforms</a>.</li>
                 <li>When Birdview starts, much more of the page is in view at once, so lazy images and videos start loading. Use the callbacks to pause that work.</li>
                 <li>Birdview adds its overlay and titles to the <code>html</code> element, outside the <code>body</code>.</li>
             </ul>
@@ -351,15 +351,15 @@ birdview.resume();</code></pre>
             *
             */
             (function(){
-                var set_buttons = document.querySelectorAll('#options .set');
-                var reset_buttons = document.querySelectorAll('#options .reset');
+                var setButtons = document.querySelectorAll('#options .set');
+                var resetButtons = document.querySelectorAll('#options .reset');
 
-                for (var i = set_buttons.length - 1; i >= 0; i--) {
-                    set_buttons[i].addEventListener('click', setActive);
+                for (var i = setButtons.length - 1; i >= 0; i--) {
+                    setButtons[i].addEventListener('click', setActive);
                 }
 
-                for (var i = reset_buttons.length - 1; i >= 0; i--) {
-                    reset_buttons[i].addEventListener('click', reset);
+                for (var i = resetButtons.length - 1; i >= 0; i--) {
+                    resetButtons[i].addEventListener('click', reset);
                 }
 
                 function setActive(e){
@@ -373,11 +373,11 @@ birdview.resume();</code></pre>
                 }
 
                 function removeActive(){
-                    for (var i = set_buttons.length - 1; i >= 0; i--) {
-                        if(set_buttons[i].classList.contains('active')) set_buttons[i].classList.remove('active');
+                    for (var i = setButtons.length - 1; i >= 0; i--) {
+                        if(setButtons[i].classList.contains('active')) setButtons[i].classList.remove('active');
                     }
-                    for (var i = reset_buttons.length - 1; i >= 0; i--) {
-                        if(reset_buttons[i].classList.contains('active')) reset_buttons[i].classList.remove('active');
+                    for (var i = resetButtons.length - 1; i >= 0; i--) {
+                        if(resetButtons[i].classList.contains('active')) resetButtons[i].classList.remove('active');
                     }
                 }
 

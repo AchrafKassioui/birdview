@@ -1,8 +1,8 @@
 /*
 *
 * Birdview.css
-* 3.0
-* 29 Nov 2026
+* 3.2
+* 26 Dec 2026
 *
 * www.achrafkassioui.com/birdview/
 *
@@ -112,7 +112,7 @@
     inset: -2px -4px -18px -20px;
 }
 
-/* Over dark content, see adaptive_button */
+/* Over dark content, see adaptiveButton */
 #birdview_auto_generated_button.birdview_on_dark,
 #birdview_auto_generated_go_to_top.birdview_on_dark{
     color: var(--birdview-button-dark-text);
@@ -371,6 +371,8 @@
     font-weight: 500;
     font-size: 13px;
     line-height: 18px;
+    text-box-trim: trim-start;
+    text-box-edge: cap alphabetic;
     text-align: right;
     overflow-wrap: break-word;
 }
